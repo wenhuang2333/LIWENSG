@@ -81,11 +81,11 @@ test "syntax error recovery still satisfies invariants" {
 /// runtime stacks cannot build the 200-deep AST. Our lowering is non-recursive
 /// and is proven at 300 levels by the core builder test on every backend.
 #cfg(any(target="js", target="wasm"))
-const DEEP_DEPTH : Int = 80
+const DEEP_DEPTH : Int32 = 80
 
 ///|
 #cfg(not(any(target="js", target="wasm")))
-const DEEP_DEPTH : Int = 220
+const DEEP_DEPTH : Int32 = 220
 
 ///|
 test "deeply nested expressions are stack safe" {
@@ -118,7 +118,11 @@ test "mbtx script parses" {
 ///|
 test "expression fragment shortcut" {
   let fe = @liwensg_moonbit.MoonBitFrontend::new()
-  let tree = @cst.FrontendAdapter::parse_fragment(fe, b"a + b * c", @cst.FragmentHint::Expr).unwrap()
+  let tree = @cst.FrontendAdapter::parse_fragment(
+    fe,
+    b"a + b * c",
+    @cst.FragmentHint::Expr,
+  ).unwrap()
   @cst.validate_cst_invariants(tree)
   assert_true(has_kind(tree, "binary_expr"))
   assert_eq(tree.error_count(), 0)
@@ -127,10 +131,10 @@ test "expression fragment shortcut" {
 ///|
 test "frontend metadata" {
   let fe = @liwensg_moonbit.MoonBitFrontend::new()
-  assert_eq(@cst.FrontendAdapter::lang_id(fe, ), @cst.LangId::MoonBit)
-  assert_eq(@cst.FrontendAdapter::extensions(fe, ).length(), 2)
-  assert_eq(@cst.FrontendAdapter::context_wrappers(fe, ).length(), 9)
+  assert_eq(@cst.FrontendAdapter::lang_id(fe), @cst.LangId::MoonBit)
+  assert_eq(@cst.FrontendAdapter::extensions(fe).length(), 2)
+  assert_eq(@cst.FrontendAdapter::context_wrappers(fe).length(), 9)
   assert_eq(@cst.FrontendAdapter::is_trivia_kind(fe, "comment"), true)
   assert_eq(@cst.FrontendAdapter::is_trivia_kind(fe, "identifier"), false)
-  assert_eq(@cst.FrontendAdapter::lex_spec(fe, ).default_expando(), '$')
+  assert_eq(@cst.FrontendAdapter::lex_spec(fe).default_expando(), '$')
 }

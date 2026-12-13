@@ -139,23 +139,20 @@ pub fn glob_match(pattern : String, text : String) -> Bool {
           cur[j] = prev[j] || cur[j - 1]
         }
       }
-      GAny => {
+      GAny =>
         for j = 1; j <= n; j = j + 1 {
           cur[j] = prev[j - 1] && chars[j - 1] != '/'
         }
-      }
-      GLit(expected) => {
+      GLit(expected) =>
         for j = 1; j <= n; j = j + 1 {
           cur[j] = prev[j - 1] && chars[j - 1] == expected
         }
-      }
-      GClass(ranges, negated) => {
+      GClass(ranges, negated) =>
         for j = 1; j <= n; j = j + 1 {
           let c = chars[j - 1]
-          let hit = c != '/' && (class_contains(ranges, c) != negated)
+          let hit = c != '/' && class_contains(ranges, c) != negated
           cur[j] = prev[j - 1] && hit
         }
-      }
     }
     prev = cur
   }
@@ -228,7 +225,7 @@ fn parse_gitignore_line(line : String, base : String) -> GitIgnoreRule? {
   if body == "" {
     return None
   }
-  Some({ base, pattern: body, negated, dir_only, anchored })
+  Some({ base, pattern: body, negated, dir_only, anchored, })
 }
 
 ///|
@@ -244,7 +241,11 @@ fn parse_gitignore(text : String, base : String) -> Array[GitIgnoreRule] {
 }
 
 ///|
-fn GitIgnoreRule::matches(self : GitIgnoreRule, rel : String, is_dir : Bool) -> Bool {
+fn GitIgnoreRule::matches(
+  self : GitIgnoreRule,
+  rel : String,
+  is_dir : Bool,
+) -> Bool {
   if self.dir_only && !is_dir {
     return false
   }
@@ -338,7 +339,7 @@ pub fn WorkspaceWalker::new(
     Some(value) => value
     None => WalkOptions::default()
   }
-  { sandbox, options: opts }
+  { sandbox, options: opts, }
 }
 
 ///|
@@ -414,11 +415,7 @@ fn WorkspaceWalker::walk_dir(
     if name == "" || name == "." || name == ".." {
       continue
     }
-    let rel = if rel_dir == "" {
-      name
-    } else {
-      rel_dir + "/" + name
-    }
+    let rel = if rel_dir == "" { name } else { rel_dir + "/" + name }
     let abs = path_join(abs_dir, name)
     if is_symlink(abs) {
       continue
@@ -430,12 +427,14 @@ fn WorkspaceWalker::walk_dir(
       if self.options.use_default_ignores && is_default_ignored_dir(name) {
         continue
       }
-      if self.options.respect_gitignore && gitignore_is_ignored(rel, true, rules) {
+      if self.options.respect_gitignore &&
+        gitignore_is_ignored(rel, true, rules) {
         continue
       }
       self.walk_dir(rel, rules, out)
     } else {
-      if self.options.respect_gitignore && gitignore_is_ignored(rel, false, rules) {
+      if self.options.respect_gitignore &&
+        gitignore_is_ignored(rel, false, rules) {
         continue
       }
       if !self.passes_globs(rel) {
@@ -445,7 +444,7 @@ fn WorkspaceWalker::walk_dir(
       if size > self.options.max_file_bytes {
         continue
       }
-      out.push({ path: rel, size })
+      out.push({ path: rel, size, })
     }
   }
 }
@@ -453,7 +452,9 @@ fn WorkspaceWalker::walk_dir(
 ///|
 /// Deterministically sorted (depth-first, lexicographic) list of walkable
 /// files relative to the sandbox root.
-pub fn WorkspaceWalker::walk(self : WorkspaceWalker) -> Array[WalkedFile] raise @tx.TxError {
+pub fn WorkspaceWalker::walk(
+  self : WorkspaceWalker,
+) -> Array[WalkedFile] raise @tx.TxError {
   let out : Array[WalkedFile] = Array()
   self.walk_dir("", Array(), out)
   out

@@ -68,7 +68,7 @@ pub fn render_unified_diff(
   path : String,
   old_source : String,
   new_source : String,
-  context? : Int32 = 3,
+  context~ : Int32 = 3,
 ) -> String {
   if old_source == new_source {
     return ""
@@ -80,7 +80,7 @@ pub fn render_unified_diff(
     new=new_lines[:],
     algorithm=@diff.DiffAlgorithm::Patience,
   )
-  let hunks = diff.group(context=context)
+  let hunks = diff.group(context~)
   if hunks.is_empty() {
     return ""
   }
@@ -102,9 +102,9 @@ pub fn render_reverse_unified_diff(
   path : String,
   old_source : String,
   new_source : String,
-  context? : Int32 = 3,
+  context~ : Int32 = 3,
 ) -> String {
-  render_unified_diff(path, new_source, old_source, context=context)
+  render_unified_diff(path, new_source, old_source, context~)
 }
 
 ///|
@@ -124,7 +124,9 @@ const ANSI_BOLD : String = "\u{1b}[1m"
 
 ///|
 fn ansi_color_for(line : String) -> String? {
-  if line.has_prefix("+++") || line.has_prefix("---") || line.has_prefix("diff ") {
+  if line.has_prefix("+++") ||
+    line.has_prefix("---") ||
+    line.has_prefix("diff ") {
     return Some(ANSI_BOLD)
   }
   if line.has_prefix("@@") {

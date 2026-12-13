@@ -51,7 +51,10 @@ fn apply_patches_within(
 
 ///|
 /// Apply disjoint top-level patches to a source byte stream.
-pub fn apply_disjoint_patches(source : Bytes, patches : Array[TextPatch]) -> Bytes {
+pub fn apply_disjoint_patches(
+  source : Bytes,
+  patches : Array[TextPatch],
+) -> Bytes {
   if patches.is_empty() {
     return source
   }
@@ -81,12 +84,12 @@ fn compose_edit_node(
   source : Bytes,
   tree : @cst.CstTree,
   entries : Array[ForestEntry],
-  index : Int,
+  index : Int32,
 ) -> TextPatch? {
   let edit = entries[index].edit
   let referenced = referenced_names(edit.template, edit.transforms)
   // Group child edits by the capture variable that contains them.
-  let buckets : Map[String, Array[Int]] = Map([])
+  let buckets : Map[String, Array[Int32]] = Map([])
   for child_index in entries[index].children {
     let child = entries[child_index].edit
     match find_capture_var(edit, child.span, tree, false) {
@@ -95,7 +98,7 @@ fn compose_edit_node(
           let bucket = match buckets.get(name) {
             Some(existing) => existing
             None => {
-              let created : Array[Int] = Array()
+              let created : Array[Int32] = Array()
               buckets.set(name, created)
               created
             }

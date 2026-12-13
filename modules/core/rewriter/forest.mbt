@@ -30,10 +30,7 @@ pub fn TextPatch::length(self : TextPatch) -> Int32 {
 
 ///|
 /// Strict three-key total order: start ASC, end DESC, node_id ASC.
-pub fn compare_candidate_edits(
-  a : CandidateEdit,
-  b : CandidateEdit,
-) -> Int32 {
+pub fn compare_candidate_edits(a : CandidateEdit, b : CandidateEdit) -> Int32 {
   if a.span.start != b.span.start {
     return a.span.start.compare(b.span.start)
   }
@@ -89,7 +86,7 @@ pub fn find_capture_var(
 ///|
 priv struct ForestEntry {
   edit : CandidateEdit
-  children : Array[Int]
+  children : Array[Int32]
 }
 
 ///|
@@ -98,16 +95,16 @@ priv struct ForestEntry {
 fn build_containment_forest(
   candidates : Array[CandidateEdit],
   tree : @cst.CstTree,
-) -> (Array[ForestEntry], Array[Int], Array[CandidateEdit]) {
+) -> (Array[ForestEntry], Array[Int32], Array[CandidateEdit]) {
   let sorted = candidates.copy()
   sorted.sort_by(compare_candidate_edits)
   let entries : Array[ForestEntry] = Array()
   for edit in sorted {
-    entries.push({ edit, children: [] })
+    entries.push({ edit, children: [], })
   }
-  let roots : Array[Int] = Array()
+  let roots : Array[Int32] = Array()
   let deferred : Array[CandidateEdit] = Array()
-  let stack : Array[Int] = Array()
+  let stack : Array[Int32] = Array()
   let mut index = 0
   while index < sorted.length() {
     let current = entries[index].edit

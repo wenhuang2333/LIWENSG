@@ -7,22 +7,24 @@ struct MockFrontend {
 
 ///|
 fn MockFrontend::new() -> MockFrontend {
-  { dummy: () }
+  { dummy: (), }
 }
 
 ///|
 priv struct MockCursor {
   chars : Array[Char]
-  mut i : Int
+  mut i : Int32
 }
 
 ///|
 fn mock_skip_ws(cur : MockCursor) -> Unit {
   while cur.i < cur.chars.length() &&
-    (cur.chars[cur.i] == ' ' ||
-      cur.chars[cur.i] == '\n' ||
-      cur.chars[cur.i] == '\t' ||
-      cur.chars[cur.i] == '\r') {
+        (
+          cur.chars[cur.i] == ' ' ||
+          cur.chars[cur.i] == '\n' ||
+          cur.chars[cur.i] == '\t' ||
+          cur.chars[cur.i] == '\r'
+        ) {
     cur.i = cur.i + 1
   }
 }
@@ -31,19 +33,19 @@ fn mock_skip_ws(cur : MockCursor) -> Unit {
 fn mock_read_token(cur : MockCursor) -> String {
   let start = cur.i
   while cur.i < cur.chars.length() &&
-    cur.chars[cur.i] != ' ' &&
-    cur.chars[cur.i] != '\n' &&
-    cur.chars[cur.i] != '\t' &&
-    cur.chars[cur.i] != '\r' &&
-    cur.chars[cur.i] != '(' &&
-    cur.chars[cur.i] != ')' {
+        cur.chars[cur.i] != ' ' &&
+        cur.chars[cur.i] != '\n' &&
+        cur.chars[cur.i] != '\t' &&
+        cur.chars[cur.i] != '\r' &&
+        cur.chars[cur.i] != '(' &&
+        cur.chars[cur.i] != ')' {
     cur.i = cur.i + 1
   }
   String::from_array(cur.chars[start:cur.i])
 }
 
 ///|
-fn mock_find_close(chars : Array[Char], open_index : Int) -> Int {
+fn mock_find_close(chars : Array[Char], open_index : Int32) -> Int32 {
   let mut depth = 0
   let mut i = open_index
   while i < chars.length() {
@@ -80,7 +82,11 @@ fn mock_parse_node(b : @cst.CstBuilder, cur : MockCursor) -> Unit {
   let start = cur.i
   if cur.chars[cur.i] != '(' {
     let token = mock_read_token(cur)
-    let flags = if token.has_prefix("_") && !token.has_prefix("__") { 0U } else { @cst.FLAG_NAMED }
+    let flags = if token.has_prefix("_") && !token.has_prefix("__") {
+      0U
+    } else {
+      @cst.FLAG_NAMED
+    }
     b.open_node("atom", "", start, cur.i, flags)
     b.close_node()
     return
@@ -114,7 +120,7 @@ fn mock_parse(text : String) -> @cst.CstTree {
   let bytes = @utf8.encode(text)
   let b = @cst.CstBuilder::new(bytes, @cst.LangId::Custom("mock"))
   b.open_node("program", "", 0, chars.length(), @cst.FLAG_NAMED)
-  let cur : MockCursor = { chars, i: 0 }
+  let cur : MockCursor = { chars, i: 0, }
   while true {
     mock_skip_ws(cur)
     if cur.i >= chars.length() {
@@ -153,7 +159,10 @@ impl @cst.FrontendAdapter for MockFrontend with fn is_trivia_kind(_self, kind) {
 }
 
 ///|
-impl @cst.FrontendAdapter for MockFrontend with fn is_unwrap_shell_kind(_self, kind) {
+impl @cst.FrontendAdapter for MockFrontend with fn is_unwrap_shell_kind(
+  _self,
+  kind,
+) {
   kind == "program"
 }
 

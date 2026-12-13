@@ -79,12 +79,7 @@ test "transforms evaluate substring and regex replace" {
   )
   transforms.set(
     "R",
-    @rule.Replace(
-      source="$X",
-      regex="a+",
-      by="A",
-      replace_all=true,
-    ),
+    @rule.Replace(source="$X", regex="a+", by="A", replace_all=true),
   )
   let base : Map[String, String] = Map([])
   base.set("X", "banana")
@@ -114,9 +109,11 @@ test "empty multi slot removes preceding separator with space" {
 ///|
 test "two empty multi slots collapse to empty call" {
   let pieces = ["f(", "", ", ", "", ")"]
-  @rewriter.clean_empty_multi_delimiters(pieces, [
-    true, false, true, false, true,
-  ], [false, true, false, true, false])
+  @rewriter.clean_empty_multi_delimiters(
+    pieces,
+    [true, false, true, false, true],
+    [false, true, false, true, false],
+  )
   assert_eq(pieces.join(""), "f()")
 }
 
@@ -139,18 +136,13 @@ test "reindent re-bases continuation lines and normalises CRLF" {
     "  ",
     @cst.LineEnding::CrLf,
   )
-  assert_eq(
-    rendered,
-    "call(\r\n      inner1,\r\n        inner2\r\n  )",
-  )
+  assert_eq(rendered, "call(\r\n      inner1,\r\n        inner2\r\n  )")
 }
 
 ///|
 test "reindent strips source indentation captured in slots" {
   let raw = "x = foo\n    bar"
-  let origins : Array[@rewriter.SlotOrigin] = [
-    { start: 4, end: 20, w_src: 2 },
-  ]
+  let origins : Array[@rewriter.SlotOrigin] = [{ start: 4, end: 20, w_src: 2, }]
   let rendered = @rewriter.reindent_replacement(
     raw,
     origins,

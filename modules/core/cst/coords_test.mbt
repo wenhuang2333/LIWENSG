@@ -57,10 +57,10 @@ test "line index utf16 columns" {
 ///|
 test "merge overlapping spans" {
   let spans : Array[@cst.ByteSpan] = [
-    { start: 10, end: 12 },
-    { start: 0, end: 5 },
-    { start: 3, end: 8 },
-    { start: 12, end: 14 },
+    { start: 10, end: 12, },
+    { start: 0, end: 5, },
+    { start: 3, end: 8, },
+    { start: 12, end: 14, },
   ]
   let merged = @cst.merge_overlapping_spans(spans)
   assert_eq(merged.length(), 2)

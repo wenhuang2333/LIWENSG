@@ -1,4 +1,5 @@
 import {
+  "moonbitlang/core/bench",
   "moonbitlang/core/debug",
   "moonbitlang/core/encoding/utf8",
   "zhanshishan/liwensg_core/cst",
@@ -7,6 +8,7 @@ import {
   "zhanshishan/liwensg_treesitter/lang_rust",
   "zhanshishan/liwensg_treesitter/lang_fallback",
 } for "test"
+
 import {
   "zhanshishan/liwensg_core/matcher",
   "zhanshishan/liwensg_core/rule",

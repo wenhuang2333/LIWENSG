@@ -1,5 +1,5 @@
 ///|
-fn pad3(n : Int) -> String {
+fn pad3(n : Int32) -> String {
   if n < 10 {
     "00" + n.to_string()
   } else if n < 100 {
@@ -11,7 +11,7 @@ fn pad3(n : Int) -> String {
 
 ///|
 /// `count` lines of `(a NNN)\n`, each exactly 8 bytes.
-fn bisect_source(count : Int) -> (Bytes, Array[Int32]) {
+fn bisect_source(count : Int32) -> (Bytes, Array[Int32]) {
   let buf = StringBuilder()
   let starts : Array[Int32] = Array()
   for i = 0; i < count; i = i + 1 {
@@ -124,10 +124,7 @@ test "tier1 bisect never increases a dirty baseline error count" {
   let source = @utf8.encode("(!pre)\n(a 000)\n(a 001)\n")
   let tree = @cst.FrontendAdapter::parse(RwMock::new(), source)
   assert_eq(tree.error_count(), 1)
-  let patches = [
-    rw_patch("p0", 8, 15, "(ok)"),
-    rw_patch("p1", 16, 23, "(ok)"),
-  ]
+  let patches = [rw_patch("p0", 8, 15, "(ok)"), rw_patch("p1", 16, 23, "(ok)")]
   let result = @rewriter.bisect_safe_edits(
     RwMock::new(),
     source,

@@ -53,7 +53,10 @@ pub fn CstBuilder::error_count(self : CstBuilder) -> Int32 {
 
 ///|
 /// Merge parser diagnostics that are not represented by explicit error nodes.
-pub fn CstBuilder::add_external_errors(self : CstBuilder, delta : Int32) -> Unit {
+pub fn CstBuilder::add_external_errors(
+  self : CstBuilder,
+  delta : Int32,
+) -> Unit {
   if delta > 0 {
     self.error_count = self.error_count + delta
   }
@@ -134,10 +137,10 @@ pub fn CstBuilder::open_node(
     let parent = self.frame_stack[self.frame_stack.length() - 1]
     if parent.last_child == NO_NODE {
       let p = self.nodes[parent.node_idx]
-      self.nodes[parent.node_idx] = { ..p, first_child: idx }
+      self.nodes[parent.node_idx] = { ..p, first_child: idx, }
     } else {
       let prev = self.nodes[parent.last_child]
-      self.nodes[parent.last_child] = { ..prev, next_sibling: idx }
+      self.nodes[parent.last_child] = { ..prev, next_sibling: idx, }
     }
     parent.last_child = idx
     if is_named_non_trivia {
@@ -190,12 +193,16 @@ pub fn CstBuilder::close_node(self : CstBuilder) -> Unit {
     subtree_end: self.nodes.length(),
     subtree_mask: kind_bloom_bit(node.kind_id) | frame.subtree_mask,
     structural_hash: hash,
-    flags: if is_leaf { node.flags | FLAG_LEAF } else { node.flags },
+    flags: if is_leaf {
+      node.flags | FLAG_LEAF
+    } else {
+      node.flags
+    },
   }
   let nsc = frame.named_child_count
   for child in frame.named_children {
     let c = self.nodes[child]
-    self.nodes[child] = { ..c, named_sibling_count: nsc }
+    self.nodes[child] = { ..c, named_sibling_count: nsc, }
   }
   if !self.frame_stack.is_empty() {
     let parent = self.frame_stack[self.frame_stack.length() - 1]

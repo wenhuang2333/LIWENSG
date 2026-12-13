@@ -42,7 +42,7 @@ pub fn parse_template(template : String) -> Array[TemplateSeg] {
           out.push(Lit(text))
         }
         lit.reset()
-        out.push(Slot(name=String::from_array(chars[name_start:j]), is_multi=is_multi))
+        out.push(Slot(name=String::from_array(chars[name_start:j]), is_multi~))
         i = j
         continue
       }
@@ -64,10 +64,7 @@ pub fn template_references(template : String) -> Array[String] {
   for seg in parse_template(template) {
     match seg {
       Lit(_) => ()
-      Slot(name~, ..) =>
-        if !out.contains(name) {
-          out.push(name)
-        }
+      Slot(name~, ..) => if !out.contains(name) { out.push(name) }
     }
   }
   out
@@ -139,16 +136,13 @@ pub fn unwrap_capture_node(tree : @cst.CstTree, id : Int32) -> Int32 {
 
 ///|
 /// The exact source text bound to a capture.
-pub fn capture_text(
-  capture : @matcher.Capture,
-  tree : @cst.CstTree,
-) -> String {
+pub fn capture_text(capture : @matcher.Capture, tree : @cst.CstTree) -> String {
   match capture {
     @matcher.Single(id) => tree.node_text(unwrap_capture_node(tree, id))
     @matcher.Multi(nodes~, span~, separator~) =>
       match span {
         Some(value) => tree.text_of_span(value)
-        None => {
+        None =>
           if nodes.is_empty() {
             ""
           } else {
@@ -162,7 +156,6 @@ pub fn capture_text(
             }
             parts.join(sep)
           }
-        }
       }
     @matcher.RawText(text~) => text
     @matcher.RawMulti(items~) => items.join(", ")
@@ -176,8 +169,7 @@ pub fn capture_span(
   tree : @cst.CstTree,
 ) -> @cst.ByteSpan? {
   match capture {
-    @matcher.Single(id) =>
-      Some(tree.node(unwrap_capture_node(tree, id)).span())
+    @matcher.Single(id) => Some(tree.node(unwrap_capture_node(tree, id)).span())
     @matcher.Multi(span~, ..) => span
     @matcher.RawText(_) | @matcher.RawMulti(_) => None
   }

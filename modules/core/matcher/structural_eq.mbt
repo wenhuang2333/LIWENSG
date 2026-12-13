@@ -9,7 +9,8 @@ pub fn structural_eq(tree : @cst.CstTree, u : Int32, v : Int32) -> Bool {
   }
   let nu = tree.node(u)
   let nv = tree.node(v)
-  if nu.kind_id() != nv.kind_id() || nu.structural_hash() != nv.structural_hash() {
+  if nu.kind_id() != nv.kind_id() ||
+    nu.structural_hash() != nv.structural_hash() {
     return false
   }
   let stack : Array[(Int32, Int32)] = [(u, v)]

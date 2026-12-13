@@ -80,7 +80,7 @@ pub struct PatternIr {
   named_vars : Array[String]
   root_kind : String?
   expando : Char
-  salt : Int
+  salt : Int32
 }
 
 ///|
@@ -109,7 +109,7 @@ pub fn PatternIr::expando(self : PatternIr) -> Char {
 }
 
 ///|
-pub fn PatternIr::salt(self : PatternIr) -> Int {
+pub fn PatternIr::salt(self : PatternIr) -> Int32 {
   self.salt
 }
 
@@ -148,11 +148,7 @@ pub fn PatternIr::names(self : PatternIr) -> Array[String] {
 }
 
 ///|
-fn find_first_kind(
-  tree : @cst.CstTree,
-  from : Int32,
-  kind : String,
-) -> Int32? {
+fn find_first_kind(tree : @cst.CstTree, from : Int32, kind : String) -> Int32? {
   let end = tree.node(from).subtree_end
   let mut i = from
   while i < end {
@@ -181,7 +177,11 @@ fn find_named_child_by_field(
 }
 
 ///|
-fn nth_named_child(tree : @cst.CstTree, parent : Int32, index : Int32) -> Int32? {
+fn nth_named_child(
+  tree : @cst.CstTree,
+  parent : Int32,
+  index : Int32,
+) -> Int32? {
   let kids = tree.non_trivia_children(parent)
   let mut named_count = 0
   for kid in kids {
@@ -289,7 +289,11 @@ fn[T : @cst.FrontendAdapter] try_fragment(
   fe : T,
   text : String,
 ) -> @cst.CstTree? {
-  @cst.FrontendAdapter::parse_fragment(fe, parse_bytes(text), @cst.FragmentHint::Expr)
+  @cst.FrontendAdapter::parse_fragment(
+    fe,
+    parse_bytes(text),
+    @cst.FragmentHint::Expr,
+  )
 }
 
 ///|
@@ -338,7 +342,7 @@ fn is_single_sentinel_text(text : String) -> Bool {
 fn collect_sentinels(
   tree : @cst.CstTree,
   root : Int32,
-  salt : Int,
+  salt : Int32,
 ) -> Array[(Int32, Sentinel)] {
   let out : Array[(Int32, Sentinel)] = Array()
   let end = tree.node(root).subtree_end
@@ -415,18 +419,18 @@ fn lift_sentinel(
 }
 
 ///|
-fn anon_name(index : Int) -> String {
+fn anon_name(index : Int32) -> String {
   "__anon_" + index.to_string()
 }
 
 ///|
-fn raw_sentinel_prefix(salt : Int) -> String {
+fn raw_sentinel_prefix(salt : Int32) -> String {
   "__LIWENSG_MV" + salt.to_string() + "_"
 }
 
 ///|
 /// Split text into alternating literal and sentinel tokens.
-fn split_sentinel_tokens(text : String, salt : Int) -> Array[(Bool, String)] {
+fn split_sentinel_tokens(text : String, salt : Int32) -> Array[(Bool, String)] {
   let prefix = raw_sentinel_prefix(salt)
   let out : Array[(Bool, String)] = []
   let mut rest = text[:]
@@ -503,12 +507,10 @@ fn split_top_commas(text : StringView) -> Array[String] {
 
 ///|
 /// Build a raw template for a leaf whose text embeds one or more sentinels.
-fn parse_raw_template(text : String, salt : Int) -> RawTemplate? {
+fn parse_raw_template(text : String, salt : Int32) -> RawTemplate? {
   let trimmed = text.trim()
   let mut anon_index = 0
-  if trimmed.has_prefix("(") &&
-    trimmed.has_suffix(")") &&
-    trimmed.length() >= 2 {
+  if trimmed.has_prefix("(") && trimmed.has_suffix(")") && trimmed.length() >= 2 {
     let inner = trimmed[1:trimmed.length() - 1]
     let items = if inner.trim() == "" {
       Array()
@@ -540,7 +542,7 @@ fn parse_raw_template(text : String, salt : Int) -> RawTemplate? {
     if !ok {
       return None
     }
-    Some({ open: "(", close: ")", elems, list: true })
+    Some({ open: "(", close: ")", elems, list: true, })
   } else {
     let tokens = split_sentinel_tokens(text, salt)
     let elems : Array[RawElem] = []
@@ -568,7 +570,7 @@ fn parse_raw_template(text : String, salt : Int) -> RawTemplate? {
     if !ok {
       return None
     }
-    Some({ open: "", close: "", elems, list: false })
+    Some({ open: "", close: "", elems, list: false, })
   }
 }
 
@@ -718,11 +720,7 @@ pub fn[T : @cst.FrontendAdapter] compile_pattern(
     scan = scan + 1
   }
   let root_is_meta = meta_single.contains(root) || meta_multi.contains(root)
-  let root_kind = if root_is_meta {
-    None
-  } else {
-    Some(tree.kind_name(root))
-  }
+  let root_kind = if root_is_meta { None } else { Some(tree.kind_name(root)) }
   {
     tree,
     root,

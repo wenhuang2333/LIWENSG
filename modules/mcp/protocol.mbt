@@ -33,27 +33,24 @@ pub const MCP_SERVER_NAME : String = "liwensg-mcp"
 
 ///|
 fn rpc_result(id : @json.Json, result : @json.Json) -> String {
+  mj_obj([("jsonrpc", mj_str("2.0")), ("id", id), ("result", result)]).stringify()
+}
+
+///|
+fn rpc_error(id : @json.Json, code : Int32, message : String) -> String {
   mj_obj([
     ("jsonrpc", mj_str("2.0")),
     ("id", id),
-    ("result", result),
+    ("error", mj_obj([("code", mj_int(code)), ("message", mj_str(message))])),
   ]).stringify()
 }
 
 ///|
-fn rpc_error(id : @json.Json, code : Int, message : String) -> String {
-  mj_obj([
-    ("jsonrpc", mj_str("2.0")),
-    ("id", id),
-    (
-      "error",
-      mj_obj([("code", mj_int(code)), ("message", mj_str(message))]),
-    ),
-  ]).stringify()
-}
-
-///|
-fn tool_result(id : @json.Json, payload : @json.Json, is_error : Bool) -> String {
+fn tool_result(
+  id : @json.Json,
+  payload : @json.Json,
+  is_error : Bool,
+) -> String {
   rpc_result(
     id,
     mj_obj([
@@ -95,7 +92,7 @@ fn schema_bool(default : Bool) -> @json.Json {
 }
 
 ///|
-fn schema_int(minimum : Int, maximum : Int, default : Int) -> @json.Json {
+fn schema_int(minimum : Int32, maximum : Int32, default : Int32) -> @json.Json {
   mj_obj([
     ("type", mj_str("integer")),
     ("minimum", mj_int(minimum)),
@@ -105,7 +102,7 @@ fn schema_int(minimum : Int, maximum : Int, default : Int) -> @json.Json {
 }
 
 ///|
-fn schema_strings(min_items : Int) -> @json.Json {
+fn schema_strings(min_items : Int32) -> @json.Json {
   mj_obj([
     ("type", mj_str("array")),
     ("items", schema_string()),
@@ -125,14 +122,14 @@ fn schema_object_free() -> @json.Json {
 
 ///|
 fn schema_hashes() -> @json.Json {
-  mj_obj([
-    ("type", mj_str("object")),
-    ("additionalProperties", schema_string()),
-  ])
+  mj_obj([("type", mj_str("object")), ("additionalProperties", schema_string())])
 }
 
 ///|
-fn input_schema(required : Array[String], properties : Array[(String, @json.Json)]) -> @json.Json {
+fn input_schema(
+  required : Array[String],
+  properties : Array[(String, @json.Json)],
+) -> @json.Json {
   let required_json : Array[@json.Json] = Array()
   for key in required {
     required_json.push(mj_str(key))
@@ -180,82 +177,62 @@ pub fn tool_descriptors() -> @json.Json {
   let dump = tool_descriptor(
     "sg_dump_cst",
     "Parse a source fragment and return its concrete syntax tree (kind/field/span/named), eliminating node-name hallucination.",
-    input_schema(
-      ["lang", "code"],
-      [
-        ("lang", lang_enum()),
-        (
-          "code",
-          mj_obj([
-            ("type", mj_str("string")),
-            ("maxLength", mj_int(65536)),
-          ]),
-        ),
-        ("is_expr", schema_bool(false)),
-        ("include_trivia", schema_bool(false)),
-      ],
-    ),
+    input_schema(["lang", "code"], [
+      ("lang", lang_enum()),
+      (
+        "code",
+        mj_obj([("type", mj_str("string")), ("maxLength", mj_int(65536))]),
+      ),
+      ("is_expr", schema_bool(false)),
+      ("include_trivia", schema_bool(false)),
+    ]),
   )
   let search = tool_descriptor(
     "sg_search",
     "Read-only structural multi-file search by ast-grep pattern or rule JSON.",
-    input_schema(
-      ["paths"],
-      [
-        ("paths", schema_paths()),
-        ("lang", schema_string()),
-        ("pattern", schema_string()),
-        ("rule", schema_object_free()),
-        ("strictness", strictness_enum()),
-        ("max_matches", schema_int(1, 500, 100)),
-      ],
-    ),
+    input_schema(["paths"], [
+      ("paths", schema_paths()),
+      ("lang", schema_string()),
+      ("pattern", schema_string()),
+      ("rule", schema_object_free()),
+      ("strictness", strictness_enum()),
+      ("max_matches", schema_int(1, 500, 100)),
+    ]),
   )
   let preview = tool_descriptor(
     "sg_tx_preview",
     "In-memory multi-file transaction preview with Tier 1 syntax and optional Tier 2 type guards. Nothing is written to disk.",
-    input_schema(
-      ["paths"],
-      [
-        ("paths", schema_paths()),
-        ("lang", schema_string()),
-        ("pattern", schema_string()),
-        ("rewrite", schema_string()),
-        ("rule", schema_object_free()),
-        ("rules_preset", schema_string_enum(["builtin:moonbit-1.0"])),
-        ("strictness", strictness_enum()),
-        ("fixpoint", schema_bool(true)),
-        ("max_iterations", schema_int(1, 32, 16)),
-        ("type_guard", schema_bool(false)),
-      ],
-    ),
+    input_schema(["paths"], [
+      ("paths", schema_paths()),
+      ("lang", schema_string()),
+      ("pattern", schema_string()),
+      ("rewrite", schema_string()),
+      ("rule", schema_object_free()),
+      ("rules_preset", schema_string_enum(["builtin:moonbit-1.0"])),
+      ("strictness", strictness_enum()),
+      ("fixpoint", schema_bool(true)),
+      ("max_iterations", schema_int(1, 32, 16)),
+      ("type_guard", schema_bool(false)),
+    ]),
   )
   let commit = tool_descriptor(
     "sg_tx_commit",
     "Atomically write a previewed transaction after verifying every file hash (multi-file optimistic lock).",
-    input_schema(
-      ["tx_id", "expected_hashes"],
-      [
-        ("tx_id", schema_string()),
-        ("expected_hashes", schema_hashes()),
-        ("allow_partial_on_reject", schema_bool(false)),
-      ],
-    ),
+    input_schema(["tx_id", "expected_hashes"], [
+      ("tx_id", schema_string()),
+      ("expected_hashes", schema_hashes()),
+      ("allow_partial_on_reject", schema_bool(false)),
+    ]),
   )
   let rollback = tool_descriptor(
     "sg_tx_rollback",
     "Restore a committed transaction bit-for-bit from its PatchCertificate.",
-    input_schema(
-      ["tx_id"],
-      [
-        ("tx_id", schema_string()),
-        ("force", schema_bool(false)),
-      ],
-    ),
+    input_schema(["tx_id"], [
+      ("tx_id", schema_string()),
+      ("force", schema_bool(false)),
+    ]),
   )
-  mj_obj([
-    ("tools", mj_arr([dump, search, preview, commit, rollback])),
-  ])
+  mj_obj([("tools", mj_arr([dump, search, preview, commit, rollback]))])
 }
 
 // ---------------------------------------------------------------------------
@@ -272,12 +249,7 @@ fn initialize_result(params : @json.Json) -> @json.Json {
     ("protocolVersion", mj_str(version)),
     (
       "capabilities",
-      mj_obj([
-        (
-          "tools",
-          mj_obj([("listChanged", mj_bool(false))]),
-        ),
-      ]),
+      mj_obj([("tools", mj_obj([("listChanged", mj_bool(false))]))]),
     ),
     (
       "serverInfo",
@@ -327,7 +299,11 @@ fn handle_tools_call(
 }
 
 ///|
-fn handle_request(server : McpServer, json : @json.Json, id : @json.Json) -> String {
+fn handle_request(
+  server : McpServer,
+  json : @json.Json,
+  id : @json.Json,
+) -> String {
   let method_name = match mj_get_string(json, "method") {
     Some(value) => value
     None => return rpc_error(id, -32600, "Invalid Request: missing method")

@@ -12,7 +12,7 @@ fn transform_source_name(op : @rule.TransformOp) -> String {
 }
 
 ///|
-fn resolve_char_index(index : Int32, length : Int) -> Int {
+fn resolve_char_index(index : Int32, length : Int32) -> Int32 {
   let n = length
   let raw = index.to_int()
   if raw < 0 {
@@ -159,12 +159,14 @@ fn apply_transform_op(
 ) -> String {
   match op {
     @rule.Substring(source~, start_char~, end_char~) =>
-      utf8_substring(transform_source_value(source, resolved), start_char, end_char)
+      utf8_substring(
+        transform_source_value(source, resolved),
+        start_char,
+        end_char,
+      )
     @rule.Replace(source~, regex~, by~, replace_all~) => {
       let input = transform_source_value(source, resolved)
-      let re = @string.Regex::Regex(regex) catch {
-        _ => return input
-      }
+      let re = @string.Regex::Regex(regex) catch { _ => return input }
       let replaced = if replace_all {
         re.replace_by(input[:], fn(m) { expand_replacement(by, m) })
       } else {
@@ -213,4 +215,3 @@ pub fn eval_transforms_from(
   }
   resolved
 }
-

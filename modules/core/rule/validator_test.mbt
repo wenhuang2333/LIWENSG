@@ -1,9 +1,10 @@
 ///|
-fn utils_error(utils : Map[String, @rule.RuleNode], root : @rule.RuleNode) -> @rule.RuleError {
+fn utils_error(
+  utils : Map[String, @rule.RuleNode],
+  root : @rule.RuleNode,
+) -> @rule.RuleError {
   let mut caught : @rule.RuleError? = None
-  let _ = @rule.validate_utils(utils, root) catch {
-    e => caught = Some(e)
-  }
+  let _ = @rule.validate_utils(utils, root) catch { e => caught = Some(e) }
   match caught {
     Some(e) => e
     None => abort("expected a utils validation error")
@@ -11,11 +12,11 @@ fn utils_error(utils : Map[String, @rule.RuleNode], root : @rule.RuleNode) -> @r
 }
 
 ///|
-fn transform_error(transform : Map[String, @rule.TransformOp]) -> @rule.RuleError {
+fn transform_error(
+  transform : Map[String, @rule.TransformOp],
+) -> @rule.RuleError {
   let mut caught : @rule.RuleError? = None
-  let _ = @rule.validate_transforms(transform) catch {
-    e => caught = Some(e)
-  }
+  let _ = @rule.validate_transforms(transform) catch { e => caught = Some(e) }
   match caught {
     Some(e) => e
     None => abort("expected a transform validation error")
@@ -67,13 +68,19 @@ test "acyclic diamond utils validate" {
 ///|
 test "transform dependency cycles are rejected" {
   let transform : Map[String, @rule.TransformOp] = Map([])
-  transform.set("A", @rule.TransformOp::Substring(source="$B", start_char=None, end_char=None))
-  transform.set("B", @rule.TransformOp::Replace(
-    source="$A",
-    regex="x",
-    by="y",
-    replace_all=false,
-  ))
+  transform.set(
+    "A",
+    @rule.TransformOp::Substring(source="$B", start_char=None, end_char=None),
+  )
+  transform.set(
+    "B",
+    @rule.TransformOp::Replace(
+      source="$A",
+      regex="x",
+      by="y",
+      replace_all=false,
+    ),
+  )
   match transform_error(transform) {
     InvalidRuleSchema(detail) => assert_true(detail.contains("cyclic"))
     other => abort("unexpected: " + Show::to_string(other))
@@ -83,13 +90,19 @@ test "transform dependency cycles are rejected" {
 ///|
 test "transform chains without cycles validate" {
   let transform : Map[String, @rule.TransformOp] = Map([])
-  transform.set("A", @rule.TransformOp::Substring(source="$B", start_char=None, end_char=None))
-  transform.set("B", @rule.TransformOp::Replace(
-    source="$CAP",
-    regex="x",
-    by="y",
-    replace_all=true,
-  ))
+  transform.set(
+    "A",
+    @rule.TransformOp::Substring(source="$B", start_char=None, end_char=None),
+  )
+  transform.set(
+    "B",
+    @rule.TransformOp::Replace(
+      source="$CAP",
+      regex="x",
+      by="y",
+      replace_all=true,
+    ),
+  )
   @rule.validate_transforms(transform)
 }
 

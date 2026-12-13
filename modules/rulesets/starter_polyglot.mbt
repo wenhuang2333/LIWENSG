@@ -103,8 +103,7 @@ pub fn builtin_playground_presets() -> Array[PlaygroundPreset] {
       title: "MoonBit 1.0 一键破坏性迁移",
       badge: "0-Collision Ruleset",
       lang: @cst.LangId::MoonBit,
-      source:
-        "#derive(Eq, Show)\nstruct User { name : String }\n\nfn main {\n  let xs = Array::new(capacity=4)\n  let ok = not(xs.length() == 0)\n  let s = xs |> fn(v) { v }\n}\n",
+      source: "#derive(Eq, Show)\nstruct User { name : String }\n\nfn main {\n  let xs = Array::new(capacity=4)\n  let ok = not(xs.length() == 0)\n  let s = xs |> fn(v) { v }\n}\n",
       rule_or_pattern: "builtin:moonbit-1.0",
       rewrite: None,
       fixpoint: true,
@@ -124,8 +123,7 @@ pub fn builtin_playground_presets() -> Array[PlaygroundPreset] {
       title: "Tier 1 语法守恒二分自愈可视化",
       badge: "Delta-Debugging",
       lang: @cst.LangId::MoonBit,
-      source:
-        "fn f(a) {\n  legacy(a)\n  legacy(a)\n  legacy(a)\n  legacy(a)\n}\n",
+      source: "fn f(a) {\n  legacy(a)\n  legacy(a)\n  legacy(a)\n  legacy(a)\n}\n",
       rule_or_pattern: "legacy($X)",
       rewrite: Some("modern($X)"),
       fixpoint: true,
@@ -135,8 +133,7 @@ pub fn builtin_playground_presets() -> Array[PlaygroundPreset] {
       title: "Tree-sitter 增量定点 vs 全量对比",
       badge: "Incremental Fixpoint",
       lang: @cst.LangId::TypeScript,
-      source:
-        "function total(a: number, b: number, c: number) {\n  return a + b + c;\n}\n",
+      source: "function total(a: number, b: number, c: number) {\n  return a + b + c;\n}\n",
       rule_or_pattern: "$A + $B",
       rewrite: Some("add($A, $B)"),
       fixpoint: true,
@@ -156,8 +153,7 @@ pub fn builtin_playground_presets() -> Array[PlaygroundPreset] {
       title: "多语言变长回溯与空列表清理",
       badge: "Polyglot Memo-Trail",
       lang: @cst.LangId::Python,
-      source:
-        "def demo():\n    call(\n        first,\n        0,\n        second,\n        third,\n    )\n",
+      source: "def demo():\n    call(\n        first,\n        0,\n        second,\n        third,\n    )\n",
       rule_or_pattern: "call($$$PRE, 0, $$$POST)",
       rewrite: Some("invoke($$$PRE, 0, $$$POST)"),
       fixpoint: false,
@@ -178,7 +174,9 @@ pub fn lookup_playground_preset(id : String) -> PlaygroundPreset? {
 
 ///|
 /// Starter rules filtered to one language.
-pub fn starter_rules_for_language(lang : @cst.LangId) -> Array[@rule.RuleConfig] {
+pub fn starter_rules_for_language(
+  lang : @cst.LangId,
+) -> Array[@rule.RuleConfig] {
   let out : Array[@rule.RuleConfig] = Array()
   for config in starter_polyglot_rules() {
     if config.language == lang {

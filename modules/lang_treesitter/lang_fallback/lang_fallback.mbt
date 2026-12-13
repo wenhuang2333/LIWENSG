@@ -153,7 +153,10 @@ pub impl @cst.FrontendAdapter for JsonFrontend with fn context_wrappers(_self) {
 }
 
 ///|
-pub impl @cst.FrontendAdapter for JsonFrontend with fn is_trivia_kind(_self, kind) {
+pub impl @cst.FrontendAdapter for JsonFrontend with fn is_trivia_kind(
+  _self,
+  kind,
+) {
   kind == "comment"
 }
 
@@ -167,12 +170,11 @@ pub impl @cst.FrontendAdapter for JsonFrontend with fn is_unwrap_shell_kind(
 
 ///|
 pub impl @cst.FrontendAdapter for JsonFrontend with fn parse(self, source) {
-  @ts_bridge.parse_with_language(
-    @cst.LangId::Json,
-    self.language,
-    source,
-    fn(kind) { kind == "comment" },
-  )
+  @ts_bridge.parse_with_language(@cst.LangId::Json, self.language, source, fn(
+    kind,
+  ) {
+    kind == "comment"
+  })
 }
 
 ///|

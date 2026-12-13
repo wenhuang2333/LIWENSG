@@ -30,45 +30,31 @@ fn wrapper(
   target_kind : String,
   selector_path : Array[@cst.SelectorStep],
 ) -> @cst.ContextWrapper {
-  @cst.ContextWrapper::new(name, prefix, suffix, Some(target_kind), selector_path)
+  @cst.ContextWrapper::new(
+    name,
+    prefix,
+    suffix,
+    Some(target_kind),
+    selector_path,
+  )
 }
 
 ///|
 fn py_context_wrappers() -> Array[@cst.ContextWrapper] {
   [
     wrapper("py_top", "", "", "module", []),
-    wrapper(
-      "py_block",
-      "async def __sg_ctx__():\n    ",
-      "",
-      "block",
-      [@cst.SelectorStep::ByNamedIndex(0)],
-    ),
-    wrapper(
-      "py_class_member",
-      "class __sg_cls__:\n    ",
-      "",
-      "block",
-      [@cst.SelectorStep::ByNamedIndex(0)],
-    ),
-    wrapper(
-      "py_expr",
-      "__sg_v__ = (",
-      ")",
-      "assignment",
-      [
-        @cst.SelectorStep::ByField("right"),
-        @cst.SelectorStep::ByKind("parenthesized_expression"),
-        @cst.SelectorStep::ByNamedIndex(0),
-      ],
-    ),
-    wrapper(
-      "py_params",
-      "def __sg_ctx__(",
-      "): pass",
-      "parameters",
-      [],
-    ),
+    wrapper("py_block", "async def __sg_ctx__():\n    ", "", "block", [
+      @cst.SelectorStep::ByNamedIndex(0),
+    ]),
+    wrapper("py_class_member", "class __sg_cls__:\n    ", "", "block", [
+      @cst.SelectorStep::ByNamedIndex(0),
+    ]),
+    wrapper("py_expr", "__sg_v__ = (", ")", "assignment", [
+      @cst.SelectorStep::ByField("right"),
+      @cst.SelectorStep::ByKind("parenthesized_expression"),
+      @cst.SelectorStep::ByNamedIndex(0),
+    ]),
+    wrapper("py_params", "def __sg_ctx__(", "): pass", "parameters", []),
   ]
 }
 

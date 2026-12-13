@@ -68,7 +68,7 @@ fn bisect_reject(
   tier : @tx.RejectTier,
   reason : String,
 ) -> Unit {
-  state.rejected.push({ patch, tier, reason })
+  state.rejected.push({ patch, tier, reason, })
 }
 
 ///|
@@ -90,7 +90,12 @@ fn[F : @cst.FrontendAdapter] bisect_recurse(
   }
   if state.budget_left <= 0 {
     for patch in pending {
-      bisect_reject(state, patch, @tx.BudgetExceeded, "Tier 1 bisect budget exhausted")
+      bisect_reject(
+        state,
+        patch,
+        @tx.BudgetExceeded,
+        "Tier 1 bisect budget exhausted",
+      )
     }
     return
   }
@@ -131,7 +136,12 @@ fn[F : @cst.FrontendAdapter] bisect_recurse(
     }
     if state.budget_left <= 0 {
       for patch in right {
-        bisect_reject(state, patch, @tx.BudgetExceeded, "Tier 1 bisect budget exhausted")
+        bisect_reject(
+          state,
+          patch,
+          @tx.BudgetExceeded,
+          "Tier 1 bisect budget exhausted",
+        )
       }
       return
     }
@@ -158,7 +168,7 @@ pub fn[F : @cst.FrontendAdapter] bisect_safe_edits(
   patches : Array[TextPatch],
   baseline_errors : Int32,
   max_parses : Int32,
-  assume_unsafe? : Bool = true,
+  assume_unsafe~ : Bool = true,
 ) -> Tier1BisectResult {
   if patches.is_empty() {
     return {

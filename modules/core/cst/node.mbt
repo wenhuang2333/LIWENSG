@@ -48,7 +48,7 @@ pub fn CstNode::flags(self : CstNode) -> UInt32 {
 
 ///|
 pub fn CstNode::span(self : CstNode) -> ByteSpan {
-  { start: self.start, end: self.end }
+  { start: self.start, end: self.end, }
 }
 
 ///|
@@ -135,7 +135,7 @@ pub struct InternTable {
 
 ///|
 pub fn InternTable::new() -> InternTable {
-  { id_to_name: Array(), name_to_id: Map([]) }
+  { id_to_name: Array(), name_to_id: Map([]), }
 }
 
 ///|

@@ -6,6 +6,10 @@ import {
 }
 
 import {
+  "moonbitlang/core/bench",
+  "moonbitlang/core/quickcheck",
+  "moonbitlang/core/quickcheck/splitmix",
+  "zhanshishan/liwensg_core/cst",
   "zhanshishan/liwensg_core/matcher",
   "zhanshishan/liwensg_core/rule",
   "zhanshishan/liwensg_core/engine",

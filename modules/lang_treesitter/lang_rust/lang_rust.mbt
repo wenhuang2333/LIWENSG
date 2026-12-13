@@ -30,20 +30,22 @@ fn wrapper(
   target_kind : String,
   selector_path : Array[@cst.SelectorStep],
 ) -> @cst.ContextWrapper {
-  @cst.ContextWrapper::new(name, prefix, suffix, Some(target_kind), selector_path)
+  @cst.ContextWrapper::new(
+    name,
+    prefix,
+    suffix,
+    Some(target_kind),
+    selector_path,
+  )
 }
 
 ///|
 fn rust_context_wrappers() -> Array[@cst.ContextWrapper] {
   [
     wrapper("rs_top", "", "", "source_file", []),
-    wrapper(
-      "rs_block",
-      "async fn __sg_ctx__() { ",
-      " }",
-      "block",
-      [@cst.SelectorStep::ByNamedIndex(0)],
-    ),
+    wrapper("rs_block", "async fn __sg_ctx__() { ", " }", "block", [
+      @cst.SelectorStep::ByNamedIndex(0),
+    ]),
     wrapper(
       "rs_match_arm",
       "fn __sg_ctx__() { match __sg_x__ { ",
@@ -51,20 +53,12 @@ fn rust_context_wrappers() -> Array[@cst.ContextWrapper] {
       "match_block",
       [@cst.SelectorStep::ByNamedIndex(0)],
     ),
-    wrapper(
-      "rs_impl_item",
-      "impl __sg_T__ { ",
-      " }",
-      "declaration_list",
-      [@cst.SelectorStep::ByNamedIndex(0)],
-    ),
-    wrapper(
-      "rs_type",
-      "type __sg_T__ = ",
-      ";",
-      "type_item",
-      [@cst.SelectorStep::ByField("type")],
-    ),
+    wrapper("rs_impl_item", "impl __sg_T__ { ", " }", "declaration_list", [
+      @cst.SelectorStep::ByNamedIndex(0),
+    ]),
+    wrapper("rs_type", "type __sg_T__ = ", ";", "type_item", [
+      @cst.SelectorStep::ByField("type"),
+    ]),
     wrapper(
       "rs_pattern",
       "fn __sg_ctx__() { let ",

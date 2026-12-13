@@ -126,9 +126,7 @@ fn render_rewrite_json(
       fields.push(("new_hashes", jobj(hashes)))
       fields.push(("files_written", jnum32(result.files_written)))
     }
-    None => {
-      fields.push(("cert_path", jnull()))
-    }
+    None => fields.push(("cert_path", jnull()))
   }
   jobj(fields).stringify(indent=2)
 }
@@ -227,7 +225,7 @@ pub fn cmd_rewrite(args : CliArgs, root : String) -> CliOutcome {
       files~,
       rules~,
       fixpoint=config,
-      oracle=oracle,
+      oracle~,
       type_guard=guard_cfg,
     ) catch {
       e => return fail_out(2, "liwensg: " + Show::to_string(e))
@@ -255,11 +253,12 @@ pub fn cmd_rewrite(args : CliArgs, root : String) -> CliOutcome {
   if !args.fix {
     match args.cert {
       Some(path) =>
-        match write_output_file(
-          root,
-          path,
-          prepared.certificate.to_json_string(indent=2),
-        ) {
+        match
+          write_output_file(
+            root,
+            path,
+            prepared.certificate.to_json_string(indent=2),
+          ) {
           Ok(_) => ()
           Err(message) => return fail_out(2, "liwensg: " + message)
         }
@@ -268,9 +267,7 @@ pub fn cmd_rewrite(args : CliArgs, root : String) -> CliOutcome {
     let report = render_rewrite_report(args, prepared, rules, None)
     if cycle {
       return outcome(
-        3,
-        report,
-        "liwensg: cycle or growth limit detected; refusing to rewrite\n",
+        3, report, "liwensg: cycle or growth limit detected; refusing to rewrite\n",
       )
     }
     if rejected > 0 {
@@ -282,7 +279,15 @@ pub fn cmd_rewrite(args : CliArgs, root : String) -> CliOutcome {
         " edit(s) rejected by the conservation guards (use --allow-partial with --fix)\n",
       )
     }
-    return outcome(0, if report == "" { "liwensg: no changes\n" } else { report }, "")
+    return outcome(
+      0,
+      if report == "" {
+        "liwensg: no changes\n"
+      } else {
+        report
+      },
+      "",
+    )
   }
   // --fix path
   if cycle {

@@ -38,7 +38,7 @@ fn node_flags_text(flags : UInt32) -> String {
 }
 
 ///|
-fn escape_preview_text(text : String, limit : Int) -> String {
+fn escape_preview_text(text : String, limit : Int32) -> String {
   let buf = StringBuilder()
   let mut count = 0
   for ch in text {
@@ -120,10 +120,7 @@ pub fn render_cst_dump(tree : @cst.CstTree, include_trivia : Bool) -> String {
 }
 
 ///|
-fn read_dump_source(
-  root : String,
-  args : CliArgs,
-) -> Result[Bytes, CliOutcome] {
+fn read_dump_source(root : String, args : CliArgs) -> Result[Bytes, CliOutcome] {
   match args.file {
     Some(path) => {
       let sandbox = @liwensg_native.PathSandbox::new(root) catch {

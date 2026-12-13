@@ -228,7 +228,8 @@ pub fn normalize_kind(kind : @node.NodeKind) -> String {
     ConstructorExtraInfo_None => "constructor_extra_info_none"
     ConstructorExtraInfo_Package => "constructor_extra_info_package"
     ConstructorExtraInfo_TypeName => "constructor_extra_info_type_name"
-    ConstructorExtraInfo_TypeNameWithConstrPackage => "constructor_extra_info_type_name_with_constr_package"
+    ConstructorExtraInfo_TypeNameWithConstrPackage =>
+      "constructor_extra_info_type_name_with_constr_package"
     MultilineStringElement_String => "multiline_string_element_string"
     MultilineStringElement_Interp => "multiline_string_element_interp"
     LexLiteral_String => "lex_literal_string"

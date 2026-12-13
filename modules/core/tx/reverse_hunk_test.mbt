@@ -38,8 +38,12 @@ test "base64 decode rejects malformed input" {
 
 ///|
 test "reverse hunks restore BOM CRLF Chinese and emoji exactly" {
-  let before = @utf8.encode("\u{FEFF}# 标题\r\nfn main {\r\n  println(\"😀\")\r\n}\r\n")
-  let after = @utf8.encode("\u{FEFF}# 标题\r\nfn main {\r\n  println(\"😀😀\")\r\n  extra()\r\n}\r\n")
+  let before = @utf8.encode(
+    "\u{FEFF}# 标题\r\nfn main {\r\n  println(\"😀\")\r\n}\r\n",
+  )
+  let after = @utf8.encode(
+    "\u{FEFF}# 标题\r\nfn main {\r\n  println(\"😀😀\")\r\n  extra()\r\n}\r\n",
+  )
   let hunks = @tx.build_reverse_hunks(before, after)
   let restored = @tx.apply_reverse_hunks(after, hunks) catch {
     _ => abort("reverse apply failed")
@@ -105,7 +109,7 @@ test "reverse hunks handle empty files" {
 ///|
 test "reverse hunks reject out of bounds and malformed base64" {
   let bad : Array[@tx.ReverseByteHunk] = [
-    { new_start: 10, new_end: 20, original_bytes_b64: "AAAA" },
+    { new_start: 10, new_end: 20, original_bytes_b64: "AAAA", },
   ]
   let rejected = try {
     let _ = @tx.apply_reverse_hunks(b"short"[:].to_owned(), bad)
@@ -116,7 +120,7 @@ test "reverse hunks reject out of bounds and malformed base64" {
   }
   assert_true(rejected)
   let malformed : Array[@tx.ReverseByteHunk] = [
-    { new_start: 0, new_end: 0, original_bytes_b64: "!!!" },
+    { new_start: 0, new_end: 0, original_bytes_b64: "!!!", },
   ]
   let rejected2 = try {
     let _ = @tx.apply_reverse_hunks(b"x"[:].to_owned(), malformed)

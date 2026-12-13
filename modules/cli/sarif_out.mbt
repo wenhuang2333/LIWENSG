@@ -39,10 +39,7 @@ pub const SARIF_SCHEMA : String = "https://json.schemastore.org/sarif-2.1.0.json
 pub const LIWENSG_INFORMATION_URI : String = "https://github.com/zhanshishan/liwensg"
 
 ///|
-fn sarif_region_common(
-  hit : ScanMatch,
-  include_snippet : Bool,
-) -> @json.Json {
+fn sarif_region_common(hit : ScanMatch, include_snippet : Bool) -> @json.Json {
   let fields : Array[(String, @json.Json)] = [
     ("startLine", jnum32(hit.start_line)),
     ("startColumn", jnum32(hit.start_col)),
@@ -96,10 +93,7 @@ fn sarif_text_region(line : Int32, column : Int32) -> @json.Json {
 }
 
 ///|
-fn sarif_result(
-  hit : ScanMatch,
-  rule_index : Int,
-) -> @json.Json {
+fn sarif_result(hit : ScanMatch, rule_index : Int32) -> @json.Json {
   let fields : Array[(String, @json.Json)] = [
     ("ruleId", jstr(hit.rule_id)),
     ("ruleIndex", jnum(rule_index)),
@@ -107,13 +101,12 @@ fn sarif_result(
     ("message", jobj([("text", jstr(hit.message))])),
     (
       "locations",
-      jarr([
-        jobj([("physicalLocation", sarif_physical_location(hit))]),
-      ]),
+      jarr([jobj([("physicalLocation", sarif_physical_location(hit))])]),
     ),
   ]
   match hit.fix {
-    Some(replacement) => fields.push(("fixes", jarr([sarif_fix(hit, replacement)])))
+    Some(replacement) =>
+      fields.push(("fixes", jarr([sarif_fix(hit, replacement)])))
     None => ()
   }
   jobj(fields)
@@ -128,7 +121,9 @@ fn sarif_rule_meta_json(meta : SarifRuleMeta) -> @json.Json {
   ]
   match meta.help_markdown {
     Some(text) =>
-      fields.push(("help", jobj([("text", jstr(text)), ("markdown", jstr(text))])))
+      fields.push(
+        ("help", jobj([("text", jstr(text)), ("markdown", jstr(text))])),
+      )
     None => ()
   }
   match meta.help_uri {
@@ -148,10 +143,7 @@ fn sarif_rejection_notification(rejected : @tx.RejectedEditInfo) -> @json.Json {
         (
           "text",
           jstr(
-            "rejected edit from " +
-            rejected.rule_id +
-            ": " +
-            rejected.reason,
+            "rejected edit from " + rejected.rule_id + ": " + rejected.reason,
           ),
         ),
       ]),
@@ -236,7 +228,10 @@ pub fn sarif_meta_of_rule(config : @rule.RuleConfig) -> SarifRuleMeta {
 
 ///|
 /// Synthetic descriptor for an inline `--pattern` invocation.
-pub fn sarif_meta_of_pattern(rule_id : String, pattern : String) -> SarifRuleMeta {
+pub fn sarif_meta_of_pattern(
+  rule_id : String,
+  pattern : String,
+) -> SarifRuleMeta {
   {
     id: rule_id,
     short_description: "inline pattern " + pattern,
@@ -250,9 +245,12 @@ pub fn sarif_meta_of_pattern(rule_id : String, pattern : String) -> SarifRuleMet
 /// Build a SARIF region for a rejected edit notification helper.
 pub fn sarif_rejected_location(rejected : @tx.RejectedEditInfo) -> @json.Json {
   jobj([
-    ("physicalLocation", jobj([
-      ("artifactLocation", sarif_artifact_location("")),
-      ("region", sarif_text_region(rejected.start_line, 1)),
-    ])),
+    (
+      "physicalLocation",
+      jobj([
+        ("artifactLocation", sarif_artifact_location("")),
+        ("region", sarif_text_region(rejected.start_line, 1)),
+      ]),
+    ),
   ])
 }

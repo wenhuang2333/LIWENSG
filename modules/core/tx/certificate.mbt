@@ -207,9 +207,9 @@ pub fn PatchCertificate::to_json(self : PatchCertificate) -> @json.Json {
 ///|
 pub fn PatchCertificate::to_json_string(
   self : PatchCertificate,
-  indent? : Int32 = 2,
+  indent~ : Int32 = 2,
 ) -> String {
-  self.to_json().stringify(indent=indent)
+  self.to_json().stringify(indent~)
 }
 
 // ---------------------------------------------------------------------------
@@ -370,7 +370,9 @@ fn file_entry_from_json(json : @json.Json) -> FileTxEntry raise TxError {
 }
 
 ///|
-pub fn PatchCertificate::from_json(json : @json.Json) -> PatchCertificate raise TxError {
+pub fn PatchCertificate::from_json(
+  json : @json.Json,
+) -> PatchCertificate raise TxError {
   let map = as_object(json)
   let schema = as_string(require_field(map, "schema_version"))
   if schema != CERT_SCHEMA_VERSION {
@@ -391,7 +393,9 @@ pub fn PatchCertificate::from_json(json : @json.Json) -> PatchCertificate raise 
       decode_string_value,
     ),
     tier1_syntax_guard: as_bool(require_field(map, "tier1_syntax_guard")),
-    tier2_type_oracle: as_optional_string(require_field(map, "tier2_type_oracle")),
+    tier2_type_oracle: as_optional_string(
+      require_field(map, "tier2_type_oracle"),
+    ),
     tier2_verified: as_bool(require_field(map, "tier2_verified")),
     tier2_checks_used: as_int(require_field(map, "tier2_checks_used")),
     entries,
@@ -400,7 +404,9 @@ pub fn PatchCertificate::from_json(json : @json.Json) -> PatchCertificate raise 
 
 ///|
 /// Parse a certificate JSON document.
-pub fn parse_certificate_json(text : StringView) -> PatchCertificate raise TxError {
+pub fn parse_certificate_json(
+  text : StringView,
+) -> PatchCertificate raise TxError {
   let json = @json.parse(text) catch {
     e => raise decode_fail("malformed JSON: " + e.to_string())
   }
@@ -434,7 +440,7 @@ pub fn PreparedTx::new(
   certificate : PatchCertificate,
   staged_bytes : Map[String, Bytes],
 ) -> PreparedTx {
-  { certificate, staged_bytes, diagnostics: [] }
+  { certificate, staged_bytes, diagnostics: [], }
 }
 
 ///|
@@ -443,13 +449,15 @@ pub fn PreparedTx::with_diagnostics(
   staged_bytes : Map[String, Bytes],
   diagnostics : Array[FilePreviewDiagnostic],
 ) -> PreparedTx {
-  { certificate, staged_bytes, diagnostics }
+  { certificate, staged_bytes, diagnostics, }
 }
 
 ///|
 /// Per-file fixpoint stop reasons and rejection counts, used by the CLI exit
 /// code contract and by the MCP preview response.
-pub fn PreparedTx::diagnostics(self : PreparedTx) -> Array[FilePreviewDiagnostic] {
+pub fn PreparedTx::diagnostics(
+  self : PreparedTx,
+) -> Array[FilePreviewDiagnostic] {
   self.diagnostics.copy()
 }
 

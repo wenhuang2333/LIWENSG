@@ -59,7 +59,10 @@ fn intersect_names(a : Array[String], b : Array[String]) -> Array[String] {
 }
 
 ///|
-pub fn RootKindSet::intersection(self : RootKindSet, other : RootKindSet) -> RootKindSet {
+pub fn RootKindSet::intersection(
+  self : RootKindSet,
+  other : RootKindSet,
+) -> RootKindSet {
   match (self, other) {
     (Universe, x) => x
     (x, Universe) => x
@@ -68,7 +71,10 @@ pub fn RootKindSet::intersection(self : RootKindSet, other : RootKindSet) -> Roo
 }
 
 ///|
-pub fn RootKindSet::union(self : RootKindSet, other : RootKindSet) -> RootKindSet {
+pub fn RootKindSet::union(
+  self : RootKindSet,
+  other : RootKindSet,
+) -> RootKindSet {
   match (self, other) {
     (Universe, _) | (_, Universe) => Universe
     (Exact(a), Exact(b)) => {
@@ -109,7 +115,9 @@ fn analyze_root_kinds_inner(
             Universe
           } else {
             visiting.set(name, true)
-            let result = analyze_root_kinds_inner(sub, utils, pattern_root, visiting)
+            let result = analyze_root_kinds_inner(
+              sub, utils, pattern_root, visiting,
+            )
             let _ = visiting.remove(name)
             result
           }
@@ -167,18 +175,24 @@ fn collect_has_roots(
   // Returns `true` when some sub-rule is unbounded (Universe).
   match rule {
     Inside(spec) | Has(spec) | Follows(spec) | Precedes(spec) => {
-      let mut unbounded = collect_has_roots(spec.rule, utils, pattern_root, visiting, out)
+      let mut unbounded = collect_has_roots(
+        spec.rule,
+        utils,
+        pattern_root,
+        visiting,
+        out,
+      )
       match spec.stop_by {
-        Until(boundary) => {
+        Until(boundary) =>
           if collect_has_roots(boundary, utils, pattern_root, visiting, out) {
             unbounded = true
           }
-        }
         _ => ()
       }
       if rule is Has(_) {
-        match analyze_root_kinds_inner(spec.rule, utils, pattern_root, Map([])) {
-          Exact(names) => {
+        match
+          analyze_root_kinds_inner(spec.rule, utils, pattern_root, Map([])) {
+          Exact(names) =>
             if names.is_empty() {
               unbounded = true
             } else {
@@ -186,7 +200,6 @@ fn collect_has_roots(
                 out.push(name)
               }
             }
-          }
           Universe => unbounded = true
         }
       }
@@ -209,7 +222,9 @@ fn collect_has_roots(
             false
           } else {
             visiting.set(name, true)
-            let result = collect_has_roots(sub, utils, pattern_root, visiting, out)
+            let result = collect_has_roots(
+              sub, utils, pattern_root, visiting, out,
+            )
             let _ = visiting.remove(name)
             result
           }
@@ -248,7 +263,12 @@ pub(all) struct RelationFootprint {
 
 ///|
 pub fn RelationFootprint::none() -> RelationFootprint {
-  { uses_inside: false, uses_has: false, uses_sibling: false, sibling_unbounded: false }
+  {
+    uses_inside: false,
+    uses_has: false,
+    uses_sibling: false,
+    sibling_unbounded: false,
+  }
 }
 
 ///|
@@ -287,11 +307,10 @@ fn footprint_inner(
         _ => ()
       }
     }
-    All(nodes) | Any(nodes) => {
+    All(nodes) | Any(nodes) =>
       for node in nodes {
         footprint_inner(node, utils, visiting, fp)
       }
-    }
     Not(node) => footprint_inner(node, utils, visiting, fp)
     Matches(name) =>
       match utils.get(name) {

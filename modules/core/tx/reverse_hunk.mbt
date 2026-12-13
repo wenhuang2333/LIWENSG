@@ -3,7 +3,7 @@
 const B64_ALPHABET : String = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 
 ///|
-fn b64_char_value(c : Char) -> Int {
+fn b64_char_value(c : Char) -> Int32 {
   if c >= 'A' && c <= 'Z' {
     return c.to_int() - 'A'.to_int()
   }
@@ -61,7 +61,7 @@ pub fn base64_encode(data : BytesView) -> String {
 ///|
 /// Zero-dependency Base64 decoding. Returns `None` on malformed input.
 pub fn base64_decode(text : StringView) -> Bytes? {
-  let values : Array[Int] = Array()
+  let values : Array[Int32] = Array()
   let n = text.length()
   let mut i = 0
   let mut padding = 0
@@ -156,7 +156,10 @@ fn line_tokens_with_starts(bytes : BytesView) -> (Array[String], Array[Int32]) {
 
 ///|
 /// Deterministic byte-level diff: a sorted list of disjoint changed regions.
-pub fn diff_byte_regions(before : Bytes, after : Bytes) -> Array[ByteEditRegion] {
+pub fn diff_byte_regions(
+  before : Bytes,
+  after : Bytes,
+) -> Array[ByteEditRegion] {
   let (old_tokens, old_starts) = line_tokens_with_starts(before[:])
   let (new_tokens, new_starts) = line_tokens_with_starts(after[:])
   let out : Array[ByteEditRegion] = Array()
@@ -219,7 +222,7 @@ pub fn diff_byte_regions(before : Bytes, after : Bytes) -> Array[ByteEditRegion]
         let new_start = new_starts[new_lo.to_int()]
         let new_end = new_starts[new_hi.to_int()]
         if old_start != old_end || new_start != new_end {
-          out.push({ old_start, old_end, new_start, new_end })
+          out.push({ old_start, old_end, new_start, new_end, })
         }
       }
     }
@@ -259,7 +262,9 @@ pub fn apply_reverse_hunks(
     if hunk.new_start < cursor {
       raise TxError::InvalidCertificate("overlapping reverse hunks")
     }
-    if hunk.new_start < 0 || hunk.new_end < hunk.new_start || hunk.new_end > total {
+    if hunk.new_start < 0 ||
+      hunk.new_end < hunk.new_start ||
+      hunk.new_end > total {
       raise TxError::InvalidCertificate("reverse hunk out of bounds")
     }
     if cursor < hunk.new_start {
@@ -267,7 +272,8 @@ pub fn apply_reverse_hunks(
     }
     match base64_decode(hunk.original_bytes_b64[:]) {
       Some(original) => buffer.write_bytesview(original[:])
-      None => raise TxError::InvalidCertificate("malformed base64 in reverse hunk")
+      None =>
+        raise TxError::InvalidCertificate("malformed base64 in reverse hunk")
     }
     cursor = hunk.new_end
   }

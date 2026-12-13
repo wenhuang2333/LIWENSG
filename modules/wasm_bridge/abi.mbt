@@ -29,7 +29,7 @@ pub(all) struct AbiError {
 
 ///|
 fn abi_error(code : String, message : String) -> AbiError {
-  { code, message }
+  { code, message, }
 }
 
 ///|
@@ -106,8 +106,7 @@ fn abi_engine() -> Result[@engine.Engine, AbiError] {
 fn abi_lang(req : @json.Json) -> Result[@cst.LangId, AbiError] {
   let name = match wj_get_string(req, "lang") {
     Some(value) => value
-    None =>
-      return Err(abi_error("MISSING_FIELD", "`lang` is required"))
+    None => return Err(abi_error("MISSING_FIELD", "`lang` is required"))
   }
   match @cst.LangId::from_name(name) {
     @cst.LangId::Custom(_) =>
@@ -125,9 +124,7 @@ fn abi_strictness(req : @json.Json) -> Result[@rule.MatchStrictness, AbiError] {
   match @rule.MatchStrictness::from_name(name) {
     Some(value) => Ok(value)
     None =>
-      Err(
-        abi_error("INVALID_ARGUMENTS", "unknown strictness \"" + name + "\""),
-      )
+      Err(abi_error("INVALID_ARGUMENTS", "unknown strictness \"" + name + "\""))
   }
 }
 
@@ -137,7 +134,8 @@ fn stop_reason_name(reason : @rewriter.FixpointStopReason) -> String {
     @rewriter.FixpointStopReason::Converged => "converged"
     @rewriter.FixpointStopReason::MaxIterationsReached(_) => "max_iterations"
     @rewriter.FixpointStopReason::CycleDetected(_) => "cycle_detected"
-    @rewriter.FixpointStopReason::GrowthLimitExceeded(_) => "growth_limit_exceeded"
+    @rewriter.FixpointStopReason::GrowthLimitExceeded(_) =>
+      "growth_limit_exceeded"
   }
 }
 
@@ -169,8 +167,7 @@ fn abi_rule_json_rules(
 ) -> Result[Array[@matcher.CompiledRule], AbiError] {
   let value = match wj_field(req, "rule_json") {
     Some(value) => value
-    None =>
-      return Err(abi_error("MISSING_FIELD", "`rule_json` is required"))
+    None => return Err(abi_error("MISSING_FIELD", "`rule_json` is required"))
   }
   let config = @rule.RuleConfig::from_json(value) catch {
     e => return Err(abi_error("INVALID_RULE_SCHEMA", Show::to_string(e)))
@@ -189,7 +186,8 @@ fn abi_preset_rules(
   rewrite : String?,
   strictness : @rule.MatchStrictness,
 ) -> Result[Array[@matcher.CompiledRule], AbiError] {
-  if spec.has_prefix("builtin:") || spec.has_prefix("moonbit-1.0") ||
+  if spec.has_prefix("builtin:") ||
+    spec.has_prefix("moonbit-1.0") ||
     spec.has_prefix("starter-polyglot") {
     let configs = match @liwensg_rulesets.lookup_builtin_ruleset(spec) {
       Some(configs) => configs
@@ -242,12 +240,7 @@ fn abi_dump_cst_inner(req : @json.Json) -> Result[@json.Json, AbiError] {
   let bytes = @utf8.encode(source)
   let is_expr = wj_get_bool(req, "is_expr", false)
   let include_trivia = wj_get_bool(req, "include_trivia", false)
-  let sexp = engine.dump_cst(
-    lang~,
-    source=bytes,
-    is_expr~,
-    include_trivia~,
-  ) catch {
+  let sexp = engine.dump_cst(lang~, source=bytes, is_expr~, include_trivia~) catch {
     e => return Err(abi_error("PARSE_FAILED", Show::to_string(e)))
   }
   let tree = if is_expr {
@@ -285,6 +278,7 @@ fn abi_dump_cst_inner(req : @json.Json) -> Result[@json.Json, AbiError] {
 }
 
 ///|
+#export_name("abi_dump_cst")
 pub fn abi_dump_cst(request : String) -> String {
   let started = @env.now()
   let result = match parse_request(request) {
@@ -343,10 +337,7 @@ fn abi_search_inner(req : @json.Json) -> Result[@json.Json, AbiError] {
       Some(value) => value
       None =>
         return Err(
-          abi_error(
-            "MISSING_FIELD",
-            "`pattern` or `rule_json` is required",
-          ),
+          abi_error("MISSING_FIELD", "`pattern` or `rule_json` is required"),
         )
     }
     match abi_pattern_rules(engine, lang, pattern, None, strictness) {
@@ -391,6 +382,7 @@ fn abi_search_inner(req : @json.Json) -> Result[@json.Json, AbiError] {
 }
 
 ///|
+#export_name("abi_search")
 pub fn abi_search(request : String) -> String {
   let started = @env.now()
   let result = match parse_request(request) {
@@ -485,21 +477,21 @@ fn abi_rewrite_inner(req : @json.Json) -> Result[@json.Json, AbiError] {
       None =>
         match preset {
           Some(value) =>
-            match abi_preset_rules(
-              engine,
-              lang,
-              value.rule_or_pattern,
-              rewrite,
-              strictness,
-            ) {
+            match
+              abi_preset_rules(
+                engine,
+                lang,
+                value.rule_or_pattern,
+                rewrite,
+                strictness,
+              ) {
               Ok(rules) => rules
               Err(error) => return Err(error)
             }
           None =>
             return Err(
               abi_error(
-                "MISSING_FIELD",
-                "`pattern`, `rule_json` or `preset_id` is required",
+                "MISSING_FIELD", "`pattern`, `rule_json` or `preset_id` is required",
               ),
             )
         }
@@ -525,8 +517,7 @@ fn abi_rewrite_inner(req : @json.Json) -> Result[@json.Json, AbiError] {
   if max_iterations < 1 || max_iterations > 32 {
     return Err(
       abi_error(
-        "INVALID_ARGUMENTS",
-        "`max_iterations` must be between 1 and 32",
+        "INVALID_ARGUMENTS", "`max_iterations` must be between 1 and 32",
       ),
     )
   }
@@ -543,7 +534,7 @@ fn abi_rewrite_inner(req : @json.Json) -> Result[@json.Json, AbiError] {
     enable_incremental,
   }
   let bytes = @utf8.encode(source)
-  let outcome = engine.rewrite_bytes(lang=lang, source=bytes, rules=rules, config=config) catch {
+  let outcome = engine.rewrite_bytes(lang~, source=bytes, rules~, config~) catch {
     e => return Err(abi_error("REWRITE_FAILED", Show::to_string(e)))
   }
   let output = @utf8.decode_lossy(outcome.output_bytes[:])
@@ -611,6 +602,7 @@ fn abi_rewrite_inner(req : @json.Json) -> Result[@json.Json, AbiError] {
 }
 
 ///|
+#export_name("abi_rewrite")
 pub fn abi_rewrite(request : String) -> String {
   let started = @env.now()
   let result = match parse_request(request) {
@@ -655,9 +647,9 @@ fn abi_list_languages_inner() -> Result[@json.Json, AbiError] {
       (
         "languages",
         wj_arr([
-          language_json(
-            engine, "moonbit", "MoonBit", @cst.LangId::MoonBit, [".mbt", ".mbtx"],
-          ),
+          language_json(engine, "moonbit", "MoonBit", @cst.LangId::MoonBit, [
+            ".mbt", ".mbtx",
+          ]),
           language_json(
             engine,
             "typescript",
@@ -683,6 +675,7 @@ fn abi_list_languages_inner() -> Result[@json.Json, AbiError] {
 }
 
 ///|
+#export_name("abi_list_languages")
 pub fn abi_list_languages() -> String {
   let started = @env.now()
   abi_envelope(started, abi_list_languages_inner())
@@ -715,6 +708,7 @@ fn abi_list_presets_inner() -> Result[@json.Json, AbiError] {
 }
 
 ///|
+#export_name("abi_list_presets")
 pub fn abi_list_presets() -> String {
   let started = @env.now()
   abi_envelope(started, abi_list_presets_inner())

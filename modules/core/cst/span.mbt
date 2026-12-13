@@ -12,7 +12,7 @@ pub(all) struct ByteSpan {
 
 ///|
 pub fn ByteSpan::new(start : Int32, end : Int32) -> ByteSpan {
-  { start, end }
+  { start, end, }
 }
 
 ///|
@@ -102,7 +102,7 @@ pub fn merge_overlapping_spans(spans : Array[ByteSpan]) -> Array[ByteSpan] {
       Some(prev) =>
         if span.start <= prev.end {
           if span.end > prev.end {
-            out[out.length() - 1] = { start: prev.start, end: span.end }
+            out[out.length() - 1] = { start: prev.start, end: span.end, }
           }
         } else {
           out.push(span)

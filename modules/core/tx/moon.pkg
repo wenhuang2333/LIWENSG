@@ -8,5 +8,7 @@ import {
 
 import {
   "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/quickcheck",
+  "moonbitlang/core/quickcheck/splitmix",
   "zhanshishan/liwensg_core/cst",
 } for "test"

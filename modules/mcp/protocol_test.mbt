@@ -61,8 +61,10 @@ fn pt_array(json : @json.Json) -> Array[@json.Json] {
 
 ///|
 fn pt_temp_root(tag : String) -> String {
-  let dir =
-    "/tmp/liwensg_mcp_" + tag + "_" + @liwensg_native.now_nanos().to_string()
+  let dir = "/tmp/liwensg_mcp_" +
+    tag +
+    "_" +
+    @liwensg_native.now_nanos().to_string()
   @liwensg_native.ensure_dir(dir) catch {
     _ => abort("cannot create " + dir)
   }
@@ -102,12 +104,11 @@ fn pt_server(root : String) -> @liwensg_mcp.McpServer {
 ///|
 fn pt_request(
   server : @liwensg_mcp.McpServer,
-  id : Int,
+  id : Int32,
   rpc_method : String,
   params : String,
 ) -> @json.Json raise {
-  let line =
-    "{\"jsonrpc\":\"2.0\",\"id\":" +
+  let line = "{\"jsonrpc\":\"2.0\",\"id\":" +
     id.to_string() +
     ",\"method\":\"" +
     rpc_method +
@@ -129,12 +130,11 @@ fn pt_request(
 ///|
 fn pt_tool(
   server : @liwensg_mcp.McpServer,
-  id : Int,
+  id : Int32,
   name : String,
   args : String,
 ) -> @json.Json raise {
-  let params =
-    "{\"name\":\"" + name + "\",\"arguments\":" + args + "}"
+  let params = "{\"name\":\"" + name + "\",\"arguments\":" + args + "}"
   let json = pt_request(server, id, "tools/call", params)
   match pt_field(json, "result") {
     @json.Json::Object(_) => pt_field(json, "result")
@@ -160,7 +160,9 @@ fn pt_error_code(result : @json.Json) -> String raise {
 ///|
 fn pt_moon_repo(tag : String) -> String {
   let root = pt_temp_root(tag)
-  pt_write(root, "moon.mod", "name = \"example/mcp-e2e\"\nversion = \"0.1.0\"\n")
+  pt_write(
+    root, "moon.mod", "name = \"example/mcp-e2e\"\nversion = \"0.1.0\"\n",
+  )
   pt_write(root, "moon.pkg", "")
   root
 }
@@ -170,16 +172,10 @@ test "initialize and tools/list expose the five documented tools" {
   let root = pt_temp_root("list")
   let server = pt_server(root)
   let init = pt_request(
-    server,
-    1,
-    "initialize",
-    "{\"protocolVersion\":\"2024-11-05\",\"capabilities\":{},\"clientInfo\":{\"name\":\"test\",\"version\":\"1\"}}",
+    server, 1, "initialize", "{\"protocolVersion\":\"2024-11-05\",\"capabilities\":{},\"clientInfo\":{\"name\":\"test\",\"version\":\"1\"}}",
   )
   let init_result = pt_field(init, "result")
-  assert_eq(
-    pt_string(pt_field(init_result, "protocolVersion")),
-    "2024-11-05",
-  )
+  assert_eq(pt_string(pt_field(init_result, "protocolVersion")), "2024-11-05")
   assert_eq(
     pt_string(pt_field(pt_field(init_result, "serverInfo"), "name")),
     "liwensg-mcp",
@@ -190,7 +186,9 @@ test "initialize and tools/list expose the five documented tools" {
   )
   // A notification must not produce a response line.
   assert_true(
-    server.handle_line("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}")
+    server.handle_line(
+      "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}",
+    )
     is None,
   )
   let list = pt_field(pt_request(server, 2, "tools/list", "{}"), "result")
@@ -204,8 +202,7 @@ test "initialize and tools/list expose the five documented tools" {
     assert_true(pt_field(schema, "required") is @json.Json::Array(_))
   }
   let expected : Array[String] = [
-    "sg_dump_cst", "sg_search", "sg_tx_preview", "sg_tx_commit",
-    "sg_tx_rollback",
+    "sg_dump_cst", "sg_search", "sg_tx_preview", "sg_tx_commit", "sg_tx_rollback",
   ]
   assert_eq(names.length(), expected.length())
   for i = 0; i < names.length(); i = i + 1 {
@@ -234,10 +231,7 @@ test "unknown method and parse errors use JSON-RPC error codes" {
     _ => abort("expected numeric error code")
   }
   let missing_tool = pt_request(
-    server,
-    2,
-    "tools/call",
-    "{\"name\":\"sg_nope\",\"arguments\":{}}",
+    server, 2, "tools/call", "{\"name\":\"sg_nope\",\"arguments\":{}}",
   )
   assert_eq(pt_error_code(pt_field(missing_tool, "result")), "TOOL_NOT_FOUND")
 }
@@ -247,10 +241,7 @@ test "sg_dump_cst returns error_count, cst_sexp and nodes" {
   let root = pt_temp_root("dump")
   let server = pt_server(root)
   let result = pt_tool(
-    server,
-    1,
-    "sg_dump_cst",
-    "{\"lang\":\"moonbit\",\"code\":\"Array::new()\",\"is_expr\":true}",
+    server, 1, "sg_dump_cst", "{\"lang\":\"moonbit\",\"code\":\"Array::new()\",\"is_expr\":true}",
   )
   assert_true(!pt_bool(pt_field(result, "isError")))
   let payload = pt_payload(result)
@@ -274,10 +265,7 @@ test "sg_search finds pattern matches with captures" {
   pt_write(root, "b.mbt", "fn g() { let ys = Array::new(capacity=4) }\n")
   let server = pt_server(root)
   let result = pt_tool(
-    server,
-    1,
-    "sg_search",
-    "{\"paths\":[\".\"],\"lang\":\"moonbit\",\"pattern\":\"Array::new($$$ARGS)\",\"max_matches\":10}",
+    server, 1, "sg_search", "{\"paths\":[\".\"],\"lang\":\"moonbit\",\"pattern\":\"Array::new($$$ARGS)\",\"max_matches\":10}",
   )
   assert_true(!pt_bool(pt_field(result, "isError")))
   let payload = pt_payload(result)
@@ -304,10 +292,7 @@ test "sg_tx_preview -> sg_tx_commit -> sg_tx_rollback full cycle" {
   pt_write(root, "main.mbt", original)
   let server = pt_server(root)
   let preview = pt_tool(
-    server,
-    1,
-    "sg_tx_preview",
-    "{\"paths\":[\"main.mbt\"],\"lang\":\"moonbit\",\"pattern\":\"Array::new()\",\"rewrite\":\"Array()\",\"type_guard\":true,\"fixpoint\":false}",
+    server, 1, "sg_tx_preview", "{\"paths\":[\"main.mbt\"],\"lang\":\"moonbit\",\"pattern\":\"Array::new()\",\"rewrite\":\"Array()\",\"type_guard\":true,\"fixpoint\":false}",
   )
   assert_true(!pt_bool(pt_field(preview, "isError")))
   let preview_data = pt_payload(preview)
@@ -321,9 +306,7 @@ test "sg_tx_preview -> sg_tx_commit -> sg_tx_rollback full cycle" {
   }
   let entries = pt_array(pt_field(preview_data, "entries"))
   assert_eq(entries.length(), 1)
-  assert_true(
-    pt_string(pt_field(entries[0], "unified_diff")).contains("+"),
-  )
+  assert_true(pt_string(pt_field(entries[0], "unified_diff")).contains("+"))
   assert_eq(pt_read(root, "main.mbt"), original)
   // The previewed draft is now cached and can be committed with its hashes.
   let commit = pt_tool(
@@ -353,24 +336,20 @@ test "sg_tx_preview -> sg_tx_commit -> sg_tx_rollback full cycle" {
   assert_true(!pt_bool(pt_field(rollback, "isError")))
   let rollback_data = pt_payload(rollback)
   assert_true(pt_bool(pt_field(rollback_data, "rolled_back")))
-  assert_eq(
-    pt_array(pt_field(rollback_data, "restored_files")).length(),
-    1,
-  )
+  assert_eq(pt_array(pt_field(rollback_data, "restored_files")).length(), 1)
   assert_eq(pt_read(root, "main.mbt"), original)
 }
 
 ///|
 test "sg_tx_commit refuses stale hashes and expired drafts" {
   let root = pt_moon_repo("stale")
-  pt_write(root, "main.mbt", "fn main {\n  let xs = Array::new()\n  ignore(xs)\n}\n")
+  pt_write(
+    root, "main.mbt", "fn main {\n  let xs = Array::new()\n  ignore(xs)\n}\n",
+  )
   let server = pt_server(root)
   let preview = pt_payload(
     pt_tool(
-      server,
-      1,
-      "sg_tx_preview",
-      "{\"paths\":[\"main.mbt\"],\"lang\":\"moonbit\",\"pattern\":\"Array::new()\",\"rewrite\":\"Array()\",\"fixpoint\":false}",
+      server, 1, "sg_tx_preview", "{\"paths\":[\"main.mbt\"],\"lang\":\"moonbit\",\"pattern\":\"Array::new()\",\"rewrite\":\"Array()\",\"fixpoint\":false}",
     ),
   )
   let tx_id = pt_string(pt_field(preview, "tx_id"))
@@ -387,10 +366,7 @@ test "sg_tx_commit refuses stale hashes and expired drafts" {
   assert_eq(pt_read(root, "main.mbt"), "fn main { }\n")
   // A forged tx_id must never commit anything.
   let missing = pt_tool(
-    server,
-    3,
-    "sg_tx_commit",
-    "{\"tx_id\":\"tx-forged\",\"expected_hashes\":{}}",
+    server, 3, "sg_tx_commit", "{\"tx_id\":\"tx-forged\",\"expected_hashes\":{}}",
   )
   assert_eq(pt_error_code(missing), "TX_NOT_FOUND_OR_EXPIRED")
 }
@@ -401,24 +377,15 @@ test "path traversal is rejected by the workspace sandbox" {
   pt_write(root, "a.mbt", "fn f() { }\n")
   let server = pt_server(root)
   let escape = pt_tool(
-    server,
-    1,
-    "sg_search",
-    "{\"paths\":[\"../escape\"],\"pattern\":\"fn f()\"}",
+    server, 1, "sg_search", "{\"paths\":[\"../escape\"],\"pattern\":\"fn f()\"}",
   )
   assert_eq(pt_error_code(escape), "SANDBOX_VIOLATION")
   let escape_preview = pt_tool(
-    server,
-    2,
-    "sg_tx_preview",
-    "{\"paths\":[\"/etc/passwd\"],\"pattern\":\"fn f()\"}",
+    server, 2, "sg_tx_preview", "{\"paths\":[\"/etc/passwd\"],\"pattern\":\"fn f()\"}",
   )
   assert_eq(pt_error_code(escape_preview), "SANDBOX_VIOLATION")
   let bad_rollback = pt_tool(
-    server,
-    3,
-    "sg_tx_rollback",
-    "{\"tx_id\":\"../../etc/passwd\"}",
+    server, 3, "sg_tx_rollback", "{\"tx_id\":\"../../etc/passwd\"}",
   )
   assert_eq(pt_error_code(bad_rollback), "INVALID_ARGUMENTS")
 }
@@ -426,14 +393,13 @@ test "path traversal is rejected by the workspace sandbox" {
 ///|
 test "session cache expires drafts after 15 minutes and caps at 16" {
   let root = pt_moon_repo("cache")
-  pt_write(root, "main.mbt", "fn main {\n  let xs = Array::new()\n  ignore(xs)\n}\n")
+  pt_write(
+    root, "main.mbt", "fn main {\n  let xs = Array::new()\n  ignore(xs)\n}\n",
+  )
   let server = pt_server(root)
   let preview = pt_payload(
     pt_tool(
-      server,
-      1,
-      "sg_tx_preview",
-      "{\"paths\":[\"main.mbt\"],\"lang\":\"moonbit\",\"pattern\":\"Array::new()\",\"rewrite\":\"Array()\",\"fixpoint\":false}",
+      server, 1, "sg_tx_preview", "{\"paths\":[\"main.mbt\"],\"lang\":\"moonbit\",\"pattern\":\"Array::new()\",\"rewrite\":\"Array()\",\"fixpoint\":false}",
     ),
   )
   let tx_id = pt_string(pt_field(preview, "tx_id"))
@@ -453,11 +419,7 @@ test "session cache expires drafts after 15 minutes and caps at 16" {
   )
   for i = 0; i < 20; i = i + 1 {
     server.cache.insert(
-      {
-        ..draft,
-        tx_id: "tx-fake-" + i.to_string(),
-        created_at_nanos: now,
-      },
+      { ..draft, tx_id: "tx-fake-" + i.to_string(), created_at_nanos: now, },
       now,
     )
   }

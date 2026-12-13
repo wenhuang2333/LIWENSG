@@ -14,7 +14,7 @@
 
 ///|
 /// Maximum number of bytes scanned when deciding whether a file is binary.
-const BINARY_PROBE_LIMIT : Int = 8192
+const BINARY_PROBE_LIMIT : Int32 = 8192
 
 ///|
 /// Default upper bound for a single source file (2 MiB).
@@ -36,8 +36,8 @@ pub struct PathSandbox {
 ///|
 pub fn PathSandbox::new(
   root : String,
-  max_file_bytes? : Int64 = DEFAULT_MAX_FILE_BYTES,
-  allow_git_dir? : Bool = false,
+  max_file_bytes~ : Int64 = DEFAULT_MAX_FILE_BYTES,
+  allow_git_dir~ : Bool = false,
 ) -> PathSandbox raise @tx.TxError {
   let canonical = match realpath_or_empty(root) {
     "" => {
@@ -52,7 +52,7 @@ pub fn PathSandbox::new(
     }
     value => value
   }
-  { root: canonical, max_file_bytes, allow_git_dir }
+  { root: canonical, max_file_bytes, allow_git_dir, }
 }
 
 ///|
@@ -105,11 +105,11 @@ pub fn PathSandbox::resolve(
     lexical_normalize(path_join(resolved_parent, leaf))
   }
   if !(canonical == self.root || has_path_prefix(canonical, self.root)) {
-    raise @tx.TxError::SandboxViolation(path=path)
+    raise @tx.TxError::SandboxViolation(path~)
   }
   let relative = relative_posix(canonical, self.root)
   if !self.allow_git_dir && contains_dot_git(relative) {
-    raise @tx.TxError::SandboxViolation(path=path)
+    raise @tx.TxError::SandboxViolation(path~)
   }
   canonical
 }
@@ -146,10 +146,10 @@ pub fn PathSandbox::read_bytes(
   let size = file_size_bytes(canonical)
   if size > self.max_file_bytes {
     raise @tx.TxError::IoFailed(
-      path=path,
+      path~,
       detail="file exceeds the " +
-      self.max_file_bytes.to_string() +
-      " byte sandbox limit",
+        self.max_file_bytes.to_string() +
+        " byte sandbox limit",
     )
   }
   read_file_bytes(canonical)

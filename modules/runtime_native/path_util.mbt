@@ -166,9 +166,11 @@ pub fn has_path_prefix(path : String, prefix : String) -> Bool {
     return path_is_absolute(path)
   }
   path == prefix ||
-  (path.has_prefix(prefix) &&
+  (
+    path.has_prefix(prefix) &&
     path.length() > prefix.length() &&
-    path.get_char(prefix.length()).unwrap() == '/')
+    path.get_char(prefix.length()).unwrap() == '/'
+  )
 }
 
 ///|

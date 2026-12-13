@@ -13,7 +13,7 @@
 // limitations under the License.
 
 ///|
-const SCAN_MATCH_LIMIT : Int = 10_000
+const SCAN_MATCH_LIMIT : Int32 = 10_000
 
 ///|
 fn scan_match_fix(
@@ -103,7 +103,12 @@ pub fn cmd_scan(args : CliArgs, root : String) -> CliOutcome {
       let (end_line, end_col) = index.byte_to_utf16_pos(hit.span.end)
       let config = match configs.get(hit.rule_id) {
         Some(value) => value
-        None => @rule.RuleConfig::new(hit.rule_id, source.lang, @rule.RuleNode::kind(""))
+        None =>
+          @rule.RuleConfig::new(
+            hit.rule_id,
+            source.lang,
+            @rule.RuleNode::kind(""),
+          )
       }
       matches.push({
         file: source.path,

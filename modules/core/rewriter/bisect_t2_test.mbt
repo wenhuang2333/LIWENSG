@@ -56,14 +56,7 @@ fn ScriptedOracle::new(
   baseline : Array[@tx.SemanticDiagnostic],
   far_line : Int32,
 ) -> ScriptedOracle {
-  {
-    needle,
-    code,
-    message,
-    baseline,
-    far_line,
-    calls: 0,
-  }
+  { needle, code, message, baseline, far_line, calls: 0, }
 }
 
 ///|
@@ -72,11 +65,7 @@ impl @tx.SemanticOracle for ScriptedOracle with fn name(_self) {
 }
 
 ///|
-impl @tx.SemanticOracle for ScriptedOracle with fn check(
-  self,
-  _root,
-  staged,
-) {
+impl @tx.SemanticOracle for ScriptedOracle with fn check(self, _root, staged) {
   self.calls = self.calls + 1
   if staged.is_empty() {
     return self.baseline.copy()
@@ -141,7 +130,7 @@ fn blocked_file() -> Map[String, Bytes] {
 
 ///|
 fn block_patch(
-  block : Int,
+  block : Int32,
   replacement : String,
   rule_id : String,
 ) -> @rewriter.GlobalPatch {
@@ -206,15 +195,9 @@ test "tier2 rejects the single bad patch in three oracle checks" {
 
 ///|
 test "tier2 projection does not flag a pre-existing shifted error" {
-  let baseline = [
-    tier2_diag("f.mbt", 3, "E0001", "type mismatch"),
-  ]
+  let baseline = [tier2_diag("f.mbt", 3, "E0001", "type mismatch")]
   let oracle = ScriptedOracle::new(
-    "EXISTING",
-    "E0001",
-    "type mismatch",
-    baseline,
-    0,
+    "EXISTING", "E0001", "type mismatch", baseline, 0,
   )
   let files : Map[String, Bytes] = Map([])
   files.set("f.mbt", @utf8.encode("first\nsecond\nEXISTING\nlast\n"))
@@ -276,10 +259,7 @@ test "tier2 falls back to bisection for indirect diagnostics" {
 ///|
 test "tier2 disabled passes every patch through untouched" {
   let oracle = ScriptedOracle::new("BAD0", "E0004", "boom", [], 0)
-  let config = {
-    ..@tx.TypeGuardConfig::default(),
-    enabled: false,
-  }
+  let config = { ..@tx.TypeGuardConfig::default(), enabled: false, }
   let result = @rewriter.run_tier2_type_guard(
     oracle,
     "/ws",
@@ -296,14 +276,8 @@ test "tier2 disabled passes every patch through untouched" {
 ///|
 test "tier2 budget exhaustion rejects pending patches" {
   let oracle = ScriptedOracle::new("BAD0", "E0004", "boom", [], 0)
-  let config = {
-    ..@tx.TypeGuardConfig::default(),
-    max_type_checks: 2,
-  }
-  let patches = [
-    simple_patch(0, "BAD0", "p0"),
-    simple_patch(1, "good", "p1"),
-  ]
+  let config = { ..@tx.TypeGuardConfig::default(), max_type_checks: 2, }
+  let patches = [simple_patch(0, "BAD0", "p0"), simple_patch(1, "good", "p1")]
   let result = @rewriter.run_tier2_type_guard(
     oracle,
     "/ws",

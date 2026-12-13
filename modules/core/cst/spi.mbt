@@ -160,7 +160,7 @@ pub fn LexSpec::moonbit() -> LexSpec {
 }
 
 ///|
-pub fn LexSpec::c_like(raw_backtick_strings? : Bool = false) -> LexSpec {
+pub fn LexSpec::c_like(raw_backtick_strings~ : Bool = false) -> LexSpec {
   let spec = lex_spec_base()
   spec.line_comment_prefixes.push("//")
   spec.block_comments = true
@@ -266,7 +266,7 @@ pub fn ContextWrapper::new(
   target_kind : String?,
   selector_path : Array[SelectorStep],
 ) -> ContextWrapper {
-  { name, prefix, suffix, target_kind, selector_path }
+  { name, prefix, suffix, target_kind, selector_path, }
 }
 
 ///|
@@ -290,7 +290,9 @@ pub fn ContextWrapper::target_kind(self : ContextWrapper) -> String? {
 }
 
 ///|
-pub fn ContextWrapper::selector_path(self : ContextWrapper) -> Array[SelectorStep] {
+pub fn ContextWrapper::selector_path(
+  self : ContextWrapper,
+) -> Array[SelectorStep] {
   self.selector_path
 }
 
@@ -312,7 +314,7 @@ pub fn EditDelta::new(
   new_end_byte : Int32,
   replacement : BytesView,
 ) -> EditDelta {
-  { start_byte, old_end_byte, new_end_byte, replacement }
+  { start_byte, old_end_byte, new_end_byte, replacement, }
 }
 
 ///|
@@ -394,11 +396,7 @@ pub impl Show for ParseAdapterError with fn output(self, logger) {
 /// the MoonBit frontend returns `None` and callers fall back to full parses.
 pub(open) trait IncrementalSession {
   fn current_tree(Self) -> CstTree
-  fn apply_edits_and_reparse(
-    Self,
-    ArrayView[EditDelta],
-    Bytes,
-  ) -> IncrementalParseResult raise ParseAdapterError
+  fn apply_edits_and_reparse(Self, ArrayView[EditDelta], Bytes) -> IncrementalParseResult raise ParseAdapterError
 }
 
 ///|
@@ -412,6 +410,6 @@ pub(open) trait FrontendAdapter {
   fn is_trivia_kind(Self, String) -> Bool
   fn is_unwrap_shell_kind(Self, String) -> Bool
   fn parse(Self, Bytes) -> CstTree raise ParseAdapterError
-  fn open_incremental_session(Self, Bytes) -> (&IncrementalSession)? raise ParseAdapterError
+  fn open_incremental_session(Self, Bytes) -> &IncrementalSession? raise ParseAdapterError
   fn parse_fragment(Self, Bytes, FragmentHint) -> CstTree?
 }

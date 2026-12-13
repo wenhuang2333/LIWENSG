@@ -57,6 +57,13 @@ pub(all) struct ByteEditRegion {
   new_end : Int32
 }
 
+pub(all) struct FilePreviewDiagnostic {
+  path : String
+  stop_reason : String
+  changed : Bool
+  rejected_count : Int32
+}
+
 pub(all) struct FileTxEntry {
   path : String
   lang : @cst.LangId
@@ -107,9 +114,11 @@ pub struct PreparedTx {
   certificate : PatchCertificate
   // private fields
 }
+pub fn PreparedTx::diagnostics(Self) -> Array[FilePreviewDiagnostic]
 pub fn PreparedTx::expected_hashes(Self) -> Map[String, String]
 pub fn PreparedTx::new(PatchCertificate, Map[String, Bytes]) -> Self
 pub fn PreparedTx::staged_bytes(Self) -> Map[String, Bytes]
+pub fn PreparedTx::with_diagnostics(PatchCertificate, Map[String, Bytes], Array[FilePreviewDiagnostic]) -> Self
 
 #derive(Eq, @debug.Debug)
 pub(all) enum RejectTier {

@@ -95,10 +95,10 @@ fn store_fixture(tag : String) -> String {
 ///|
 test "tx store commit persists certificate and rollback restores bytes" {
   let root = store_fixture("store_commit")
-  defer {
-    @liwensg_native.remove_dir_all(root)
-  }
-  let before = @liwensg_native.read_text_file(@liwensg_native.path_join(root, "a.mbt")) catch {
+  defer @liwensg_native.remove_dir_all(root)
+  let before = @liwensg_native.read_text_file(
+    @liwensg_native.path_join(root, "a.mbt"),
+  ) catch {
     _ => abort("read failed")
   }
   let after = "fn a() { Array() }\n"
@@ -106,12 +106,15 @@ test "tx store commit persists certificate and rollback restores bytes" {
   let store = @liwensg_native.TxStore::new(root) catch {
     _ => abort("TxStore::new failed")
   }
-  let commit = store.commit(prepared) catch {
-    _ => abort("commit failed")
-  }
+  let commit = store.commit(prepared) catch { _ => abort("commit failed") }
   assert_eq(commit.files_written, 1)
   assert_true(@liwensg_native.file_exists(commit.certificate_path))
-  assert_eq(@liwensg_native.read_text_file(@liwensg_native.path_join(root, "a.mbt")) catch { _ => "" }, after)
+  assert_eq(
+    @liwensg_native.read_text_file(@liwensg_native.path_join(root, "a.mbt")) catch {
+      _ => ""
+    },
+    after,
+  )
   let certificates = store.list_certificates() catch {
     _ => abort("list failed")
   }
@@ -125,19 +128,29 @@ test "tx store commit persists certificate and rollback restores bytes" {
   }
   assert_eq(rollback.files_restored, 1)
   assert_true(rollback.verified)
-  assert_eq(@liwensg_native.read_text_file(@liwensg_native.path_join(root, "a.mbt")) catch { _ => "" }, before)
+  assert_eq(
+    @liwensg_native.read_text_file(@liwensg_native.path_join(root, "a.mbt")) catch {
+      _ => ""
+    },
+    before,
+  )
 }
 
 ///|
 test "tx store refuses unacknowledged rejections" {
   let root = store_fixture("store_reject")
-  defer {
-    @liwensg_native.remove_dir_all(root)
-  }
-  let before = @liwensg_native.read_text_file(@liwensg_native.path_join(root, "a.mbt")) catch {
+  defer @liwensg_native.remove_dir_all(root)
+  let before = @liwensg_native.read_text_file(
+    @liwensg_native.path_join(root, "a.mbt"),
+  ) catch {
     _ => abort("read failed")
   }
-  let prepared = store_prepared("tx-unit-reject", before, before + "// x\n", true)
+  let prepared = store_prepared(
+    "tx-unit-reject",
+    before,
+    before + "// x\n",
+    true,
+  )
   let store = @liwensg_native.TxStore::new(root) catch {
     _ => abort("TxStore::new failed")
   }
@@ -152,8 +165,15 @@ test "tx store refuses unacknowledged rejections" {
     _ => false
   }
   assert_true(rejected)
-  assert_eq(@liwensg_native.read_text_file(@liwensg_native.path_join(root, "a.mbt")) catch { _ => "" }, before)
-  assert_true(!@liwensg_native.file_exists(store.certificate_path("tx-unit-reject")))
+  assert_eq(
+    @liwensg_native.read_text_file(@liwensg_native.path_join(root, "a.mbt")) catch {
+      _ => ""
+    },
+    before,
+  )
+  assert_true(
+    !@liwensg_native.file_exists(store.certificate_path("tx-unit-reject")),
+  )
   let acknowledged = store.commit(prepared, allow_partial_on_reject=true) catch {
     _ => abort("acknowledged commit failed")
   }
@@ -163,10 +183,10 @@ test "tx store refuses unacknowledged rejections" {
 ///|
 test "tx store optimistic lock detects drift before writing" {
   let root = store_fixture("store_stale")
-  defer {
-    @liwensg_native.remove_dir_all(root)
-  }
-  let before = @liwensg_native.read_text_file(@liwensg_native.path_join(root, "a.mbt")) catch {
+  defer @liwensg_native.remove_dir_all(root)
+  let before = @liwensg_native.read_text_file(
+    @liwensg_native.path_join(root, "a.mbt"),
+  ) catch {
     _ => abort("read failed")
   }
   let prepared = store_prepared("tx-unit-stale", before, "changed\n", false)
@@ -191,17 +211,24 @@ test "tx store optimistic lock detects drift before writing" {
     _ => false
   }
   assert_true(stale)
-  assert_eq(@liwensg_native.read_text_file(@liwensg_native.path_join(root, "a.mbt")) catch { _ => "" }, "drifted\n")
-  assert_true(!@liwensg_native.file_exists(store.certificate_path("tx-unit-stale")))
+  assert_eq(
+    @liwensg_native.read_text_file(@liwensg_native.path_join(root, "a.mbt")) catch {
+      _ => ""
+    },
+    "drifted\n",
+  )
+  assert_true(
+    !@liwensg_native.file_exists(store.certificate_path("tx-unit-stale")),
+  )
 }
 
 ///|
 test "tx store rollback rejects a hash mismatch unless forced" {
   let root = store_fixture("store_mismatch")
-  defer {
-    @liwensg_native.remove_dir_all(root)
-  }
-  let before = @liwensg_native.read_text_file(@liwensg_native.path_join(root, "a.mbt")) catch {
+  defer @liwensg_native.remove_dir_all(root)
+  let before = @liwensg_native.read_text_file(
+    @liwensg_native.path_join(root, "a.mbt"),
+  ) catch {
     _ => abort("read failed")
   }
   let after = "fn a() { Array() }\n"
@@ -209,9 +236,7 @@ test "tx store rollback rejects a hash mismatch unless forced" {
   let store = @liwensg_native.TxStore::new(root) catch {
     _ => abort("TxStore::new failed")
   }
-  let _ = store.commit(prepared) catch {
-    _ => abort("commit failed")
-  }
+  let _ = store.commit(prepared) catch { _ => abort("commit failed") }
   @liwensg_native.atomic_write_text(
     @liwensg_native.path_join(root, "a.mbt"),
     "hand edited\n",
@@ -233,7 +258,9 @@ test "tx store rollback rejects a hash mismatch unless forced" {
   }
   assert_true(mismatch)
   assert_eq(
-    @liwensg_native.read_text_file(@liwensg_native.path_join(root, "a.mbt")) catch { _ => "" },
+    @liwensg_native.read_text_file(@liwensg_native.path_join(root, "a.mbt")) catch {
+      _ => ""
+    },
     "hand edited\n",
   )
 }

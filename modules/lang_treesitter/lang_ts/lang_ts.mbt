@@ -129,7 +129,10 @@ pub impl @cst.FrontendAdapter for TsxFrontend with fn context_wrappers(_self) {
 }
 
 ///|
-pub impl @cst.FrontendAdapter for TsxFrontend with fn is_trivia_kind(_self, kind) {
+pub impl @cst.FrontendAdapter for TsxFrontend with fn is_trivia_kind(
+  _self,
+  kind,
+) {
   ts_is_trivia(kind)
 }
 
@@ -183,44 +186,32 @@ fn wrapper(
   target_kind : String,
   selector_path : Array[@cst.SelectorStep],
 ) -> @cst.ContextWrapper {
-  @cst.ContextWrapper::new(name, prefix, suffix, Some(target_kind), selector_path)
+  @cst.ContextWrapper::new(
+    name,
+    prefix,
+    suffix,
+    Some(target_kind),
+    selector_path,
+  )
 }
 
 ///|
 fn ts_context_wrappers(tsx : Bool) -> Array[@cst.ContextWrapper] {
   let base : Array[@cst.ContextWrapper] = [
     wrapper("ts_top", "", "", "program", []),
-    wrapper(
-      "ts_expr",
-      "(",
-      ")",
-      "expression_statement",
-      [
-        @cst.SelectorStep::ByKind("parenthesized_expression"),
-        @cst.SelectorStep::ByNamedIndex(0),
-      ],
-    ),
-    wrapper(
-      "ts_object_member",
-      "const __sg__ = { ",
-      " }",
-      "object",
-      [@cst.SelectorStep::ByNamedIndex(0)],
-    ),
-    wrapper(
-      "ts_class_member",
-      "class __sg__ { ",
-      " }",
-      "class_body",
-      [@cst.SelectorStep::ByNamedIndex(0)],
-    ),
-    wrapper(
-      "ts_type",
-      "type __sg__ = ",
-      "",
-      "type_alias_declaration",
-      [@cst.SelectorStep::ByKind("type_identifier")],
-    ),
+    wrapper("ts_expr", "(", ")", "expression_statement", [
+      @cst.SelectorStep::ByKind("parenthesized_expression"),
+      @cst.SelectorStep::ByNamedIndex(0),
+    ]),
+    wrapper("ts_object_member", "const __sg__ = { ", " }", "object", [
+      @cst.SelectorStep::ByNamedIndex(0),
+    ]),
+    wrapper("ts_class_member", "class __sg__ { ", " }", "class_body", [
+      @cst.SelectorStep::ByNamedIndex(0),
+    ]),
+    wrapper("ts_type", "type __sg__ = ", "", "type_alias_declaration", [
+      @cst.SelectorStep::ByKind("type_identifier"),
+    ]),
   ]
   if tsx {
     base.push(

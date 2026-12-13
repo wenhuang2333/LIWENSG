@@ -37,9 +37,14 @@ test "escaper: strings and comments are transparent" {
   let rust = @cst.LexSpec::rust()
   assert_true(escape_pattern(rust, "println!(\"$X\")", '$').text.contains("$X"))
   assert_true(escape_pattern(rust, "r#\"$X\"#", '$').text.contains("$X"))
-  assert_true(escape_pattern(rust, "/* /* $X */ */ $Y", '$').text.contains("/* $X */"))
   assert_true(
-    has_sentinel(escape_pattern(rust, "/* /* $X */ */ $Y", '$').text, "__LIWENSG_MV1_S_Y__"),
+    escape_pattern(rust, "/* /* $X */ */ $Y", '$').text.contains("/* $X */"),
+  )
+  assert_true(
+    has_sentinel(
+      escape_pattern(rust, "/* /* $X */ */ $Y", '$').text,
+      "__LIWENSG_MV1_S_Y__",
+    ),
   )
   let py = @cst.LexSpec::python()
   assert_true(escape_pattern(py, "\"\"\"$X\"\"\"", '$').text.contains("$X"))
@@ -115,7 +120,9 @@ test "structural_eq ignores trivia and rejects text changes" {
 
 ///|
 test "pattern matching binds single metavariables" {
-  let rule = compile_mock(@rule.RuleNode::pattern("(call (identifier f) (arguments $X))"))
+  let rule = compile_mock(
+    @rule.RuleNode::pattern("(call (identifier f) (arguments $X))"),
+  )
   let tree = mock_tree("(call (identifier f) (arguments (number 1)))")
   let matches = match_all_rules(tree, [rule])
   assert_eq(matches.length(), 1)
@@ -136,9 +143,13 @@ test "repeated metavariables unify structurally" {
 
 ///|
 test "variadic metavariables capture zero to many list items" {
-  let rule = compile_mock(@rule.RuleNode::pattern("(call (identifier f) (arguments $$$ARGS))"))
+  let rule = compile_mock(
+    @rule.RuleNode::pattern("(call (identifier f) (arguments $$$ARGS))"),
+  )
   let zero = mock_tree("(call (identifier f) (arguments))")
-  let three = mock_tree("(call (identifier f) (arguments (number 1) (number 2) (number 3)))")
+  let three = mock_tree(
+    "(call (identifier f) (arguments (number 1) (number 2) (number 3)))",
+  )
   let m0 = match_all_rules(zero, [rule])
   assert_eq(m0.length(), 1)
   match m0[0].capture("ARGS") {
@@ -189,7 +200,9 @@ test "memoized unifier defuses the 50-argument backtracking bomb" {
 
 ///|
 test "strictness: Cst sees trivia, Smart skips it" {
-  let with_comment = @rule.RuleNode::pattern("(call (identifier f) (comment hi) (arguments))")
+  let with_comment = @rule.RuleNode::pattern(
+    "(call (identifier f) (comment hi) (arguments))",
+  )
   let target = mock_tree("(call (identifier f) (arguments))")
   let smart = compile_mock(with_comment)
   assert_eq(match_all_rules(target, [smart]).length(), 1)
@@ -208,27 +221,33 @@ test "strictness: Cst sees trivia, Smart skips it" {
 test "strictness: Smart honors explicit punctuation, Ast ignores it" {
   let code = "(expr _plus (identifier a) (identifier b))"
   let target = mock_tree("(expr _star (identifier a) (identifier b))")
-  let smart = compile_mock(@rule.RuleNode::Pattern({
-    code,
-    context: None,
-    selector: None,
-    strictness: @rule.MatchStrictness::Smart,
-    expando_char: None,
-  }))
+  let smart = compile_mock(
+    @rule.RuleNode::Pattern({
+      code,
+      context: None,
+      selector: None,
+      strictness: @rule.MatchStrictness::Smart,
+      expando_char: None,
+    }),
+  )
   assert_eq(match_all_rules(target, [smart]).length(), 0)
-  let ast = compile_mock(@rule.RuleNode::Pattern({
-    code,
-    context: None,
-    selector: None,
-    strictness: @rule.MatchStrictness::Ast,
-    expando_char: None,
-  }))
+  let ast = compile_mock(
+    @rule.RuleNode::Pattern({
+      code,
+      context: None,
+      selector: None,
+      strictness: @rule.MatchStrictness::Ast,
+      expando_char: None,
+    }),
+  )
   assert_eq(match_all_rules(target, [ast]).length(), 1)
 }
 
 ///|
 test "strictness: Smart skips redundant target anonymous tokens" {
-  let rule = compile_mock(@rule.RuleNode::pattern("(expr (identifier a) (identifier b))"))
+  let rule = compile_mock(
+    @rule.RuleNode::pattern("(expr (identifier a) (identifier b))"),
+  )
   let target = mock_tree("(expr _star (identifier a) (identifier b))")
   assert_eq(match_all_rules(target, [rule]).length(), 1)
 }
@@ -237,13 +256,15 @@ test "strictness: Smart skips redundant target anonymous tokens" {
 test "strictness: Relaxed unwraps transparent shells" {
   let code = "(expr (group_expr $X) (identifier b))"
   let target = mock_tree("(expr (identifier a) (identifier b))")
-  let relaxed = compile_mock(@rule.RuleNode::Pattern({
-    code,
-    context: None,
-    selector: None,
-    strictness: @rule.MatchStrictness::Relaxed,
-    expando_char: None,
-  }))
+  let relaxed = compile_mock(
+    @rule.RuleNode::Pattern({
+      code,
+      context: None,
+      selector: None,
+      strictness: @rule.MatchStrictness::Relaxed,
+      expando_char: None,
+    }),
+  )
   assert_eq(match_all_rules(target, [relaxed]).length(), 1)
 }
 
@@ -251,13 +272,15 @@ test "strictness: Relaxed unwraps transparent shells" {
 test "strictness: Signature ignores leaf text" {
   let code = "(identifier f)"
   let target = mock_tree("(identifier g)")
-  let sig = compile_mock(@rule.RuleNode::Pattern({
-    code,
-    context: None,
-    selector: None,
-    strictness: @rule.MatchStrictness::Signature,
-    expando_char: None,
-  }))
+  let sig = compile_mock(
+    @rule.RuleNode::Pattern({
+      code,
+      context: None,
+      selector: None,
+      strictness: @rule.MatchStrictness::Signature,
+      expando_char: None,
+    }),
+  )
   assert_eq(match_all_rules(target, [sig]).length(), 1)
   let smart = compile_mock(@rule.RuleNode::pattern(code))
   assert_eq(match_all_rules(target, [smart]).length(), 0)
@@ -267,15 +290,25 @@ test "strictness: Signature ignores leaf text" {
 fn inside_rule(stop_by : @rule.StopBy, field : String?) -> @rule.RuleNode {
   @rule.RuleNode::All([
     @rule.RuleNode::Kind("identifier"),
-    @rule.RuleNode::Inside({ rule: @rule.RuleNode::Kind("call"), stop_by, field }),
+    @rule.RuleNode::Inside({
+      rule: @rule.RuleNode::Kind("call"),
+      stop_by,
+      field,
+    }),
   ])
 }
 
 ///|
 test "inside: neighbor, end and field constraints" {
   let tree = mock_tree("(fn (body:body (call (identifier:x))))")
-  assert_eq(match_nodes(tree, compile_mock(inside_rule(@rule.Neighbor, None))).length(), 1)
-  assert_eq(match_nodes(tree, compile_mock(inside_rule(@rule.End, None))).length(), 1)
+  assert_eq(
+    match_nodes(tree, compile_mock(inside_rule(@rule.Neighbor, None))).length(),
+    1,
+  )
+  assert_eq(
+    match_nodes(tree, compile_mock(inside_rule(@rule.End, None))).length(),
+    1,
+  )
   assert_eq(
     match_nodes(tree, compile_mock(inside_rule(@rule.Neighbor, Some("x")))).length(),
     1,
@@ -371,7 +404,9 @@ test "follows and precedes: neighbor, end, field and until" {
     }),
   ])
   assert_eq(match_nodes(tree, compile_mock(precedes)).length(), 2)
-  let field_tree = mock_tree("(list (identifier:first a) (identifier:second b))")
+  let field_tree = mock_tree(
+    "(list (identifier:first a) (identifier:second b))",
+  )
   let follows_field = @rule.RuleNode::All([
     @rule.RuleNode::Kind("identifier"),
     @rule.RuleNode::Follows({
@@ -439,7 +474,7 @@ test "utils are evaluated and root-kind planning agrees with brute force" {
       }),
     ]),
   )
-  let cfg = { ..cfg, utils }
+  let cfg = { ..cfg, utils, }
   let compiled = compile_rule(MockFrontend::new(), cfg) catch {
     e => abort(Show::to_string(e))
   }
@@ -455,7 +490,9 @@ test "utils are evaluated and root-kind planning agrees with brute force" {
 
 ///|
 test "indexed search and brute force produce identical result sets" {
-  let r1 = compile_mock(@rule.RuleNode::pattern("(call (identifier f) (arguments))"))
+  let r1 = compile_mock(
+    @rule.RuleNode::pattern("(call (identifier f) (arguments))"),
+  )
   let r2 = compile_mock(@rule.RuleNode::Kind("identifier"))
   let r3 = compile_mock(
     @rule.RuleNode::All([
@@ -494,8 +531,7 @@ test "scoped matching equals full matching on the affected region" {
     @rule.RuleNode::pattern("(call (identifier f) (arguments $$$ARGS))"),
   )
   let rules = [rule]
-  let text =
-    "(fn (call (identifier f) (arguments)) (call (identifier f) (arguments (number 1))))"
+  let text = "(fn (call (identifier f) (arguments)) (call (identifier f) (arguments (number 1))))"
   let tree = mock_tree(text)
   let second = text.find("(number 1)")
   let start = match second {
@@ -519,7 +555,9 @@ test "scoped matching equals full matching on the affected region" {
 
 ///|
 test "scoped matching falls back to a full scan above 45% coverage" {
-  let rule = compile_mock(@rule.RuleNode::pattern("(call (identifier f) (arguments))"))
+  let rule = compile_mock(
+    @rule.RuleNode::pattern("(call (identifier f) (arguments))"),
+  )
   let rules = [rule]
   let text = "(fn (call (identifier f) (arguments)) (call (identifier f) (arguments)))"
   let tree = mock_tree(text)
@@ -530,7 +568,9 @@ test "scoped matching falls back to a full scan above 45% coverage" {
 
 ///|
 test "root_kind_set is Exact for concrete patterns" {
-  let rule = compile_mock(@rule.RuleNode::pattern("(call (identifier f) (arguments))"))
+  let rule = compile_mock(
+    @rule.RuleNode::pattern("(call (identifier f) (arguments))"),
+  )
   match rule.root_kinds() {
     Exact(names) => assert_eq(names, ["call"])
     Universe => abort("expected exact")

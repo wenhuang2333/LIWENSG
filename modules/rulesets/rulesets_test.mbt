@@ -42,7 +42,7 @@ fn match_count(
   fe : @liwensg_moonbit.MoonBitFrontend,
   rule : @matcher.CompiledRule,
   source : String,
-) -> Int {
+) -> Int32 {
   let tree = parse_source(fe, source)
   @matcher.match_all_rules(tree, [rule]).length()
 }
@@ -144,7 +144,9 @@ test "all 16 built-in rules pass every valid/invalid fixture" {
 
 ///|
 test "ruleset registry resolves both canonical and short names" {
-  let canonical = @liwensg_rulesets.lookup_builtin_ruleset("builtin:moonbit-1.0")
+  let canonical = @liwensg_rulesets.lookup_builtin_ruleset(
+    "builtin:moonbit-1.0",
+  )
   let short = @liwensg_rulesets.lookup_builtin_ruleset("moonbit-1.0")
   assert_true(canonical is Some(_))
   assert_true(short is Some(_))
@@ -162,21 +164,11 @@ test "ruleset registry resolves both canonical and short names" {
 ///|
 test "all 16 logical rule ids are present exactly once" {
   let ids : Array[String] = [
-    "mbt-array-new-to-ctor",
-    "mbt-stringbuilder-new-to-ctor",
-    "mbt-not-fn-to-bang",
-    "mbt-derive-show-to-debug",
-    "mbt-pipeline-fn-to-arrow",
-    "mbt-bigint-from-hex",
-    "mbt-bigint-to-hex",
-    "mbt-sub-to-exact-view",
-    "mbt-buffer-logger-removed-audit",
-    "mbt-strconv-removed-audit",
-    "mbt-no-unwrap-in-lib",
-    "mbt-double-negation-simplify",
-    "mbt-len-zero-to-is-empty",
-    "mbt-map-contains-then-get",
-    "mbt-loop-string-concat",
+    "mbt-array-new-to-ctor", "mbt-stringbuilder-new-to-ctor", "mbt-not-fn-to-bang",
+    "mbt-derive-show-to-debug", "mbt-pipeline-fn-to-arrow", "mbt-bigint-from-hex",
+    "mbt-bigint-to-hex", "mbt-sub-to-exact-view", "mbt-buffer-logger-removed-audit",
+    "mbt-strconv-removed-audit", "mbt-no-unwrap-in-lib", "mbt-double-negation-simplify",
+    "mbt-len-zero-to-is-empty", "mbt-map-contains-then-get", "mbt-loop-string-concat",
     "mbt-redundant-self-comparison",
   ]
   assert_eq(ids.length(), 16)
@@ -205,7 +197,10 @@ test "all 16 logical rule ids are present exactly once" {
 test "playground presets and polyglot starter rules are complete" {
   let presets = @liwensg_rulesets.builtin_playground_presets()
   assert_eq(presets.length(), 6)
-  assert_true(@liwensg_rulesets.lookup_playground_preset("moonbit-1-0-migration") is Some(_))
+  assert_true(
+    @liwensg_rulesets.lookup_playground_preset("moonbit-1-0-migration")
+    is Some(_),
+  )
   assert_true(@liwensg_rulesets.lookup_playground_preset("pending") is None)
   let starters = @liwensg_rulesets.starter_polyglot_rules()
   assert_eq(starters.length(), 4)

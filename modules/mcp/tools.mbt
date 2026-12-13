@@ -21,13 +21,13 @@
 // `protocol.mbt` is solely responsible for JSON-RPC framing.
 
 ///|
-pub const MCP_MAX_FILES : Int = 2_000
+pub const MCP_MAX_FILES : Int32 = 2_000
 
 ///|
-pub const MCP_MAX_CODE_BYTES : Int = 65_536
+pub const MCP_MAX_CODE_BYTES : Int32 = 65_536
 
 ///|
-pub const MCP_MAX_DIFF_BYTES : Int = 262_144
+pub const MCP_MAX_DIFF_BYTES : Int32 = 262_144
 
 ///|
 pub const MCP_MAX_MATCHES : Int32 = 500
@@ -42,7 +42,7 @@ pub(all) struct ToolFailure {
 
 ///|
 pub fn tool_failure(code : String, message : String) -> ToolFailure {
-  { code, message }
+  { code, message, }
 }
 
 ///|
@@ -98,14 +98,10 @@ pub fn McpServer::new(workspace : String) -> Result[McpServer, String] {
     Err(message) => return Err(message)
   }
   let sandbox = @liwensg_native.PathSandbox::new(workspace) catch {
-    e => return Err("invalid workspace " + workspace + ": " + Show::to_string(e))
+    e =>
+      return Err("invalid workspace " + workspace + ": " + Show::to_string(e))
   }
-  Ok({
-    root: sandbox.root(),
-    sandbox,
-    engine,
-    cache: SessionCache::new(),
-  })
+  Ok({ root: sandbox.root(), sandbox, engine, cache: SessionCache::new(), })
 }
 
 ///|
@@ -174,7 +170,9 @@ fn collect_sources(
         return Err(
           tool_failure(
             "SANDBOX_VIOLATION",
-            "path \"" + raw + "\" is outside the workspace sandbox: " +
+            "path \"" +
+            raw +
+            "\" is outside the workspace sandbox: " +
             Show::to_string(e),
           ),
         )
@@ -208,7 +206,10 @@ fn collect_sources(
     let bytes = server.sandbox.read_source(rel) catch {
       e =>
         return Err(
-          tool_failure("IO_FAILED", "cannot read " + rel + ": " + Show::to_string(e)),
+          tool_failure(
+            "IO_FAILED",
+            "cannot read " + rel + ": " + Show::to_string(e),
+          ),
         )
     }
     match bytes {
@@ -219,7 +220,7 @@ fn collect_sources(
             path: rel,
             lang: match lang_filter {
               Some(lang) => lang
-              None => (detect_language_by_extension(rel).unwrap())
+              None => detect_language_by_extension(rel).unwrap()
             },
             bytes,
           })
@@ -239,7 +240,10 @@ fn collect_sources(
   let walked = walker.walk() catch {
     e =>
       return Err(
-        tool_failure("IO_FAILED", "workspace walk failed: " + Show::to_string(e)),
+        tool_failure(
+          "IO_FAILED",
+          "workspace walk failed: " + Show::to_string(e),
+        ),
       )
   }
   for file in walked {
@@ -286,7 +290,7 @@ fn collect_sources(
         match bytes {
           Some(bytes) => {
             seen.set(file.path, true)
-            out.push({ path: file.path, lang, bytes })
+            out.push({ path: file.path, lang, bytes, })
             selected_count = selected_count + 1
           }
           None => ()
@@ -304,7 +308,9 @@ fn collect_sources(
 // ---------------------------------------------------------------------------
 
 ///|
-fn strictness_of(args : @json.Json) -> Result[@rule.MatchStrictness, ToolFailure] {
+fn strictness_of(
+  args : @json.Json,
+) -> Result[@rule.MatchStrictness, ToolFailure] {
   let name = match mj_get_string(args, "strictness") {
     Some(value) => value
     None => "smart"
@@ -313,10 +319,7 @@ fn strictness_of(args : @json.Json) -> Result[@rule.MatchStrictness, ToolFailure
     Some(value) => Ok(value)
     None =>
       Err(
-        tool_failure(
-          "INVALID_ARGUMENTS",
-          "unknown strictness \"" + name + "\"",
-        ),
+        tool_failure("INVALID_ARGUMENTS", "unknown strictness \"" + name + "\""),
       )
   }
 }
@@ -333,16 +336,10 @@ fn compile_rules_for_sources(
     Some(rule_json) => {
       provided = true
       let config = @rule.RuleConfig::from_json(rule_json) catch {
-        e =>
-          return Err(
-            tool_failure("INVALID_RULE_SCHEMA", Show::to_string(e)),
-          )
+        e => return Err(tool_failure("INVALID_RULE_SCHEMA", Show::to_string(e)))
       }
       let compiled = server.engine.compile_rule(config) catch {
-        e =>
-          return Err(
-            tool_failure("RULE_COMPILE_FAILED", Show::to_string(e)),
-          )
+        e => return Err(tool_failure("RULE_COMPILE_FAILED", Show::to_string(e)))
       }
       rules.push(compiled)
     }
@@ -364,9 +361,7 @@ fn compile_rules_for_sources(
       for config in configs {
         let compiled = server.engine.compile_rule(config) catch {
           e =>
-            return Err(
-              tool_failure("RULE_COMPILE_FAILED", Show::to_string(e)),
-            )
+            return Err(tool_failure("RULE_COMPILE_FAILED", Show::to_string(e)))
         }
         rules.push(compiled)
       }
@@ -436,8 +431,7 @@ fn compile_rules_for_sources(
   if !provided {
     return Err(
       tool_failure(
-        "INVALID_ARGUMENTS",
-        "one of `pattern`, `rule` or `rules_preset` is required",
+        "INVALID_ARGUMENTS", "one of `pattern`, `rule` or `rules_preset` is required",
       ),
     )
   }
@@ -455,8 +449,7 @@ pub fn McpServer::tool_dump_cst(
 ) -> Result[@json.Json, ToolFailure] {
   let lang_name = match mj_get_string(args, "lang") {
     Some(value) => value
-    None =>
-      return Err(tool_failure("INVALID_ARGUMENTS", "`lang` is required"))
+    None => return Err(tool_failure("INVALID_ARGUMENTS", "`lang` is required"))
   }
   let lang = match lang_from_name(lang_name) {
     Some(value) => value
@@ -470,8 +463,7 @@ pub fn McpServer::tool_dump_cst(
   }
   let code = match mj_get_string(args, "code") {
     Some(value) => value
-    None =>
-      return Err(tool_failure("INVALID_ARGUMENTS", "`code` is required"))
+    None => return Err(tool_failure("INVALID_ARGUMENTS", "`code` is required"))
   }
   let code_bytes = @utf8.encode(code)
   if code_bytes.length() > MCP_MAX_CODE_BYTES {
@@ -511,10 +503,7 @@ pub fn McpServer::tool_dump_cst(
           ("id", mj_int(i)),
           ("kind", mj_str(tree.kind_name_of(node.kind_id()))),
           ("field", mj_str(tree.field_name_of(node.field_id()))),
-          (
-            "span",
-            mj_arr([mj_int32(node.start()), mj_int32(node.end())]),
-          ),
+          ("span", mj_arr([mj_int32(node.start()), mj_int32(node.end())])),
           ("named", mj_bool(node.is_named())),
         ]),
       )
@@ -561,11 +550,12 @@ pub fn McpServer::tool_search(
         Some(items) => items
         None =>
           return Err(
-            tool_failure("INVALID_ARGUMENTS", "`paths` must be an array of strings"),
+            tool_failure(
+              "INVALID_ARGUMENTS", "`paths` must be an array of strings",
+            ),
           )
       }
-    None =>
-      return Err(tool_failure("INVALID_ARGUMENTS", "`paths` is required"))
+    None => return Err(tool_failure("INVALID_ARGUMENTS", "`paths` is required"))
   }
   if paths.is_empty() {
     return Err(tool_failure("INVALID_ARGUMENTS", "`paths` must not be empty"))
@@ -588,8 +578,7 @@ pub fn McpServer::tool_search(
   if max_matches < 1 || max_matches > MCP_MAX_MATCHES {
     return Err(
       tool_failure(
-        "INVALID_ARGUMENTS",
-        "`max_matches` must be between 1 and 500",
+        "INVALID_ARGUMENTS", "`max_matches` must be between 1 and 500",
       ),
     )
   }
@@ -681,11 +670,12 @@ pub fn McpServer::tool_tx_preview(
         Some(items) => items
         None =>
           return Err(
-            tool_failure("INVALID_ARGUMENTS", "`paths` must be an array of strings"),
+            tool_failure(
+              "INVALID_ARGUMENTS", "`paths` must be an array of strings",
+            ),
           )
       }
-    None =>
-      return Err(tool_failure("INVALID_ARGUMENTS", "`paths` is required"))
+    None => return Err(tool_failure("INVALID_ARGUMENTS", "`paths` is required"))
   }
   if paths.is_empty() {
     return Err(tool_failure("INVALID_ARGUMENTS", "`paths` must not be empty"))
@@ -721,8 +711,7 @@ pub fn McpServer::tool_tx_preview(
   if max_iterations < 1 || max_iterations > 32 {
     return Err(
       tool_failure(
-        "INVALID_ARGUMENTS",
-        "`max_iterations` must be between 1 and 32",
+        "INVALID_ARGUMENTS", "`max_iterations` must be between 1 and 32",
       ),
     )
   }
@@ -758,7 +747,7 @@ pub fn McpServer::tool_tx_preview(
       files~,
       rules~,
       fixpoint=config,
-      oracle=oracle,
+      oracle~,
       type_guard=guard_cfg,
     ) catch {
       e => return Err(tool_failure("PREVIEW_FAILED", Show::to_string(e)))
@@ -849,8 +838,7 @@ pub fn McpServer::tool_tx_commit(
 ) -> Result[@json.Json, ToolFailure] {
   let tx_id = match mj_get_string(args, "tx_id") {
     Some(value) => value
-    None =>
-      return Err(tool_failure("INVALID_ARGUMENTS", "`tx_id` is required"))
+    None => return Err(tool_failure("INVALID_ARGUMENTS", "`tx_id` is required"))
   }
   let expected_json = match mj_field(args, "expected_hashes") {
     Some(value) => value
@@ -876,10 +864,7 @@ pub fn McpServer::tool_tx_commit(
       }
     _ =>
       return Err(
-        tool_failure(
-          "INVALID_ARGUMENTS",
-          "`expected_hashes` must be an object",
-        ),
+        tool_failure("INVALID_ARGUMENTS", "`expected_hashes` must be an object"),
       )
   }
   let allow_partial = mj_get_bool(args, "allow_partial_on_reject", false)
@@ -937,9 +922,8 @@ pub fn McpServer::tool_tx_commit(
   for path, hash in result.new_hashes {
     hashes.push((path, mj_str(hash)))
   }
-  let cert_path = match @liwensg_native.realpath_or_empty(
-    result.certificate_path,
-  ) {
+  let cert_path = match
+    @liwensg_native.realpath_or_empty(result.certificate_path) {
     "" => result.certificate_path
     abs => self.sandbox.relative(abs)
   }
@@ -976,14 +960,12 @@ pub fn McpServer::tool_tx_rollback(
 ) -> Result[@json.Json, ToolFailure] {
   let tx_id = match mj_get_string(args, "tx_id") {
     Some(value) => value
-    None =>
-      return Err(tool_failure("INVALID_ARGUMENTS", "`tx_id` is required"))
+    None => return Err(tool_failure("INVALID_ARGUMENTS", "`tx_id` is required"))
   }
   if !valid_tx_id(tx_id) {
     return Err(
       tool_failure(
-        "INVALID_ARGUMENTS",
-        "`tx_id` must be a bare transaction id, not a path",
+        "INVALID_ARGUMENTS", "`tx_id` must be a bare transaction id, not a path",
       ),
     )
   }
@@ -1055,12 +1037,6 @@ pub fn McpServer::call_tool(
     "sg_tx_preview" => self.tool_tx_preview(args)
     "sg_tx_commit" => self.tool_tx_commit(args)
     "sg_tx_rollback" => self.tool_tx_rollback(args)
-    _ =>
-      Err(
-        tool_failure(
-          "TOOL_NOT_FOUND",
-          "unknown tool \"" + name + "\"",
-        ),
-      )
+    _ => Err(tool_failure("TOOL_NOT_FOUND", "unknown tool \"" + name + "\""))
   }
 }

@@ -48,10 +48,7 @@ pub impl Show for FixpointStopReason with fn output(self, logger) {
       )
     GrowthLimitExceeded(size~, limit~) =>
       logger.write_string(
-        "growth limit exceeded: " +
-        size.to_string() +
-        " > " +
-        limit.to_string(),
+        "growth limit exceeded: " + size.to_string() + " > " + limit.to_string(),
       )
   }
 }
@@ -260,7 +257,7 @@ pub fn[F : @cst.FrontendAdapter] rewrite_fixpoint(
   rules : Array[@matcher.CompiledRule],
   config : FixpointConfig,
 ) -> RewriteOutcome raise @cst.ParseAdapterError {
-  let session = if config.enable_incremental && config.max_iterations > 1 {
+  let mut session = if config.enable_incremental && config.max_iterations > 1 {
     @cst.FrontendAdapter::open_incremental_session(fe, initial_bytes) catch {
       _ => None
     }
@@ -318,7 +315,9 @@ pub fn[F : @cst.FrontendAdapter] rewrite_fixpoint(
       stop_reason = Converged
       break
     }
-    let (top_patches, deferred) = resolve_and_compose(current_bytes, tree, candidates)
+    let (top_patches, deferred) = resolve_and_compose(
+      current_bytes, tree, candidates,
+    )
     if top_patches.is_empty() {
       stop_reason = Converged
       break
@@ -329,12 +328,15 @@ pub fn[F : @cst.FrontendAdapter] rewrite_fixpoint(
       break
     }
     if next_bytes.length() > size_limit {
-      stop_reason = GrowthLimitExceeded(size=next_bytes.length(), limit=size_limit)
+      stop_reason = GrowthLimitExceeded(
+        size=next_bytes.length(),
+        limit=size_limit,
+      )
       break
     }
     let next_hash = @hash.xxh64(next_bytes[:])
     if seen.contains(next_hash) {
-      stop_reason = CycleDetected(iter=iter, hash=next_hash)
+      stop_reason = CycleDetected(iter~, hash=next_hash)
       break
     }
     // Tier 1 conservation gate.
@@ -343,14 +345,59 @@ pub fn[F : @cst.FrontendAdapter] rewrite_fixpoint(
     let mut safe_tree = tree
     let mut round_rejected : Array[RejectedPatch] = Array()
     let mut round_parses : Int32 = 0
-    if config.enforce_syntax_guard {
-      let probe = @cst.FrontendAdapter::parse(fe, next_bytes)
-      round_parses = round_parses + 1
-      if probe.error_count() <= baseline_errors {
+    // Fast path: a live incremental session can both produce the candidate
+    // tree and act as the syntax probe, so the common all-safe round needs a
+    // single incremental reparse instead of a redundant full parse.
+    let mut precomputed : @cst.IncrementalParseResult? = None
+    let mut speculative_rejected = false
+    match session {
+      Some(sess) => {
+        let trial = @cst.IncrementalSession::apply_edits_and_reparse(
+          sess,
+          patches_to_edit_deltas(top_patches),
+          next_bytes,
+        )
+        round_parses = round_parses + 1
+        if !config.enforce_syntax_guard ||
+          trial.tree.error_count() <= baseline_errors {
+          accepted = top_patches
+          safe_bytes = next_bytes
+          safe_tree = trial.tree
+          precomputed = Some(trial)
+        } else {
+          // The speculative batch is unsafe. Rewind the session to the
+          // round's base bytes before the standalone bisection path runs.
+          speculative_rejected = true
+          session = @cst.FrontendAdapter::open_incremental_session(
+            fe, current_bytes,
+          ) catch {
+            _ => None
+          }
+        }
+      }
+      None => ()
+    }
+    if accepted.is_empty() {
+      let mut go_bisect = speculative_rejected
+      if config.enforce_syntax_guard {
+        if !speculative_rejected {
+          let probe = @cst.FrontendAdapter::parse(fe, next_bytes)
+          round_parses = round_parses + 1
+          if probe.error_count() <= baseline_errors {
+            accepted = top_patches
+            safe_bytes = next_bytes
+            safe_tree = probe
+          } else {
+            go_bisect = true
+          }
+        }
+      } else {
         accepted = top_patches
         safe_bytes = next_bytes
-        safe_tree = probe
-      } else {
+        safe_tree = @cst.FrontendAdapter::parse(fe, next_bytes)
+        round_parses = round_parses + 1
+      }
+      if accepted.is_empty() && go_bisect {
         let bisected = bisect_safe_edits(
           fe,
           current_bytes,
@@ -366,11 +413,6 @@ pub fn[F : @cst.FrontendAdapter] rewrite_fixpoint(
         safe_tree = bisected.safe_tree
         round_rejected = bisected.rejected
       }
-    } else {
-      accepted = top_patches
-      safe_bytes = next_bytes
-      safe_tree = @cst.FrontendAdapter::parse(fe, next_bytes)
-      round_parses = round_parses + 1
     }
     // Register rejected edits and blacklist their signatures.
     for rejected in round_rejected {
@@ -414,7 +456,7 @@ pub fn[F : @cst.FrontendAdapter] rewrite_fixpoint(
     }
     let safe_hash = @hash.xxh64(safe_bytes[:])
     if safe_hash != next_hash && seen.contains(safe_hash) {
-      stop_reason = CycleDetected(iter=iter, hash=safe_hash)
+      stop_reason = CycleDetected(iter~, hash=safe_hash)
       break
     }
     seen.set(safe_hash, true)
@@ -423,24 +465,34 @@ pub fn[F : @cst.FrontendAdapter] rewrite_fixpoint(
     for edit in deferred {
       deferred_spans.push(edit.span)
     }
-    let translated_deferred = translate_spans_across_patches(deferred_spans, accepted)
+    let translated_deferred = translate_spans_across_patches(
+      deferred_spans, accepted,
+    )
     // Commit the accepted subset to the incremental session (never the
     // speculative whole batch that bisection rejected).
     let mut next_tree = safe_tree
     let mut changed_ranges : Array[@cst.ByteSpan] = Array()
     let mut used_inc = false
-    match session {
-      Some(sess) => {
-        let result = @cst.IncrementalSession::apply_edits_and_reparse(
-          sess,
-          patches_to_edit_deltas(accepted),
-          safe_bytes,
-        )
+    match precomputed {
+      Some(result) => {
         next_tree = result.tree
         changed_ranges = result.changed_ranges
         used_inc = result.used_incremental
       }
-      None => ()
+      None =>
+        match session {
+          Some(sess) => {
+            let result = @cst.IncrementalSession::apply_edits_and_reparse(
+              sess,
+              patches_to_edit_deltas(accepted),
+              safe_bytes,
+            )
+            next_tree = result.tree
+            changed_ranges = result.changed_ranges
+            used_inc = result.used_incremental
+          }
+          None => ()
+        }
     }
     used_incremental = used_incremental || used_inc
     dirty = Some(merge_dirty(changed_ranges, new_spans, translated_deferred))
@@ -492,7 +544,9 @@ pub fn[F : @cst.FrontendAdapter] rewrite_fixpoint(
 }
 
 ///|
-fn accepted_new_spans_to_patches(accepted : Array[TextPatch]) -> Array[TextPatch] {
+fn accepted_new_spans_to_patches(
+  accepted : Array[TextPatch],
+) -> Array[TextPatch] {
   let sorted = accepted.copy()
   sorted.sort_by(fn(a, b) { a.span.start.compare(b.span.start) })
   let out : Array[TextPatch] = Array()

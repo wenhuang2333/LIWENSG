@@ -1,0 +1,107 @@
+name: LIWENSG Multi-Backend & Publish Gate CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MOON_HOME: ${{ github.workspace }}/.moon
+
+jobs:
+  ci-gate:
+    name: Multi-backend check, test, coverage & publish gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install MoonBit toolchain
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+
+      - name: Show toolchain version
+        run: moon version
+
+      - name: Verify vendored Tree-sitter grammars
+        run: python3 scripts/vendor_grammars.py --check
+
+      - name: Check formatting
+        run: moon fmt --check
+
+      - name: Check pure modules across all targets (deny warnings)
+        run: |
+          for mod in core rule_yaml lang_moonbit rulesets; do
+            moon -C "modules/$mod" check --deny-warn --target all
+          done
+
+      - name: Test core across native / wasm-gc / js / wasm
+        run: |
+          for target in native wasm-gc js wasm; do
+            moon -C modules/core test --target "$target" --deny-warn
+          done
+
+      - name: Test frontends, native runtime, CLI, MCP & Wasm bridge
+        run: |
+          moon -C modules/lang_moonbit test --target native --deny-warn
+          moon -C modules/lang_treesitter test --target native --deny-warn
+          moon -C modules/lang_treesitter test --target js --deny-warn
+          moon -C modules/rulesets test --target native --deny-warn
+          moon -C modules/runtime_native test --target native --deny-warn
+          moon -C modules/cli test --target native --deny-warn
+          moon -C modules/mcp test --target native --deny-warn
+          moon -C modules/wasm_bridge check --target js --deny-warn
+          moon -C modules/wasm_bridge check --target wasm-gc --deny-warn
+
+      - name: Verify .mbti interface stability
+        run: |
+          moon info
+          git diff --exit-code -- '*.mbti'
+
+      - name: Publish dry-run
+        run: |
+          moon -C modules/core publish --dry-run
+
+      - name: Coverage report
+        run: |
+          rm -f _build/moonbit_coverage_*.txt
+          moon -C modules/core test --target native --enable-coverage
+          moon -C modules/core coverage report -f summary
+
+  playground:
+    name: Build & deploy the static Playground
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install MoonBit toolchain
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+
+      - name: Build the Wasm/JS bridge
+        run: bash scripts/build_web.sh
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Playground artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+
+      - name: Deploy to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v4

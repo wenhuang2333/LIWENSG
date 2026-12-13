@@ -6,7 +6,7 @@ pub struct MoonBitFrontend {
 
 ///|
 pub fn MoonBitFrontend::new() -> MoonBitFrontend {
-  { lang: @cst.LangId::MoonBit }
+  { lang: @cst.LangId::MoonBit, }
 }
 
 ///|
@@ -14,7 +14,8 @@ fn decode_source(source : Bytes) -> String raise @cst.ParseAdapterError {
   let bom = @cst.utf8_bom_len(source[:])
   let view = source[bom:source.length()]
   @utf8.decode(view) catch {
-    _ => raise @cst.ParseAdapterError::InvalidUtf8(detail="malformed UTF-8 source")
+    _ =>
+      raise @cst.ParseAdapterError::InvalidUtf8(detail="malformed UTF-8 source")
   }
 }
 
@@ -60,9 +61,7 @@ fn parse_fragment_impl(
   if hint != @cst.FragmentHint::Expr {
     return None
   }
-  let text = decode_source(fragment) catch {
-    _ => return None
-  }
+  let text = decode_source(fragment) catch { _ => return None }
   let result = @untyped_cst.parse_expression(text, name="<liwensg-fragment>")
   let map = @cst.Utf16ToUtf8Map::from_utf8(fragment[:])
   Some(
@@ -104,11 +103,8 @@ pub impl @cst.FrontendAdapter for MoonBitFrontend with fn is_trivia_kind(
   kind,
 ) {
   match kind {
-    "comment"
-    | "doc_comment"
-    | "block_separator"
-    | "whitespace"
-    | "newline" => true
+    "comment" | "doc_comment" | "block_separator" | "whitespace" | "newline" =>
+      true
     _ => false
   }
 }

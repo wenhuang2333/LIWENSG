@@ -55,7 +55,9 @@ fn parse_workspace(argv : Array[String]) -> String? {
       i = i + 1
       continue
     } else {
-      write_stderr("liwensg-mcp: unknown argument \"" + token + "\"\n" + usage())
+      write_stderr(
+        "liwensg-mcp: unknown argument \"" + token + "\"\n" + usage(),
+      )
       @env.exit(2)
     }
     i = i + 1
@@ -95,11 +97,10 @@ async fn main {
       None => break
       Some(line) =>
         match server.handle_line(line) {
-          Some(response) => {
+          Some(response) =>
             @stdio.stdout.write(@utf8.encode(response + "\n")[:]) catch {
               _ => break
             }
-          }
           None => ()
         }
     }

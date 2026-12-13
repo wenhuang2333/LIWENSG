@@ -38,8 +38,7 @@ fn ts_frontend() -> @lang_ts.TypeScriptFrontend {
 test "typescript: call pattern with repeated multi capture" {
   let fe = ts_frontend()
   let tree = parse_fe(
-    fe,
-    b"const a = console.log(\"x\", 1);\nconsole.log(2);\nconst b = other(3);\n",
+    fe, b"const a = console.log(\"x\", 1);\nconsole.log(2);\nconst b = other(3);\n",
   )
   let rule = compile_fe(
     fe,
@@ -59,12 +58,9 @@ test "typescript: call pattern with repeated multi capture" {
 
 ///|
 test "tsx: template literal dollars are escaped correctly" {
-  let fe = @lang_ts.TsxFrontend::new() catch {
-    _ => abort("TsxFrontend::new")
-  }
+  let fe = @lang_ts.TsxFrontend::new() catch { _ => abort("TsxFrontend::new") }
   let tree = parse_fe(
-    fe,
-    b"const a = console.log(`hi ${FOO}`);\nconst b = console.log(`bye ${BAR}`);\n",
+    fe, b"const a = console.log(`hi ${FOO}`);\nconst b = console.log(`bye ${BAR}`);\n",
   )
   let rule = compile_fe(
     fe,
@@ -81,8 +77,7 @@ test "python: indented call sites are matched" {
     _ => abort("PythonFrontend::new")
   }
   let tree = parse_fe(
-    fe,
-    b"print(\"a\", 1)\n\ndef f():\n    print(2)\n\ndef g():\n    pass\n",
+    fe, b"print(\"a\", 1)\n\ndef f():\n    print(2)\n\ndef g():\n    pass\n",
   )
   let rule = compile_fe(
     fe,
@@ -99,14 +94,9 @@ test "rust: raw string pattern is not confused with metavariables" {
     _ => abort("RustFrontend::new")
   }
   let tree = parse_fe(
-    fe,
-    b"fn main() {\n    foo(r#\"a\"#);\n    foo(r#\"b\"#);\n    bar(r#\"a\"#);\n}\n",
+    fe, b"fn main() {\n    foo(r#\"a\"#);\n    foo(r#\"b\"#);\n    bar(r#\"a\"#);\n}\n",
   )
-  let rule = compile_fe(
-    fe,
-    "raw",
-    @rule.RuleNode::pattern("foo(r#\"a\"#)"),
-  )
+  let rule = compile_fe(fe, "raw", @rule.RuleNode::pattern("foo(r#\"a\"#)"))
   let matches = @matcher.match_all_rules(tree, [rule])
   assert_eq(matches.length(), 1)
 }
@@ -115,8 +105,7 @@ test "rust: raw string pattern is not confused with metavariables" {
 test "typescript: relational inside and capture" {
   let fe = ts_frontend()
   let tree = parse_fe(
-    fe,
-    b"function f() {\n  return alpha;\n}\nconst g = () => {\n  return beta;\n};\n",
+    fe, b"function f() {\n  return alpha;\n}\nconst g = () => {\n  return beta;\n};\n",
   )
   let rule = compile_fe(
     fe,
@@ -140,10 +129,7 @@ test "typescript: relational inside and capture" {
 ///|
 test "typescript: root kind pruning equals brute force" {
   let fe = ts_frontend()
-  let tree = parse_fe(
-    fe,
-    b"function f(a) { return a + 1; }\nconst x = f(2);\n",
-  )
+  let tree = parse_fe(fe, b"function f(a) { return a + 1; }\nconst x = f(2);\n")
   let rules = [
     compile_fe(fe, "call", @rule.RuleNode::pattern("f($$$ARGS)")),
     compile_fe(fe, "kind", @rule.RuleNode::kind("return_statement")),
@@ -158,8 +144,7 @@ test "typescript: root kind pruning equals brute force" {
 test "typescript: scoped scan agrees with full scan on dirty region" {
   let fe = ts_frontend()
   let tree = parse_fe(
-    fe,
-    b"console.log(1);\nconsole.log(2);\nconsole.log(3);\n",
+    fe, b"console.log(1);\nconsole.log(2);\nconsole.log(3);\n",
   )
   let rule = compile_fe(fe, "log", @rule.RuleNode::pattern("console.log($$$A)"))
   let all = @matcher.match_all_rules(tree, [rule])

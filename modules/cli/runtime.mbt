@@ -14,7 +14,7 @@
 
 ///|
 /// Hard upper bound on files scanned by one CLI invocation.
-pub const CLI_MAX_FILES : Int = 20_000
+pub const CLI_MAX_FILES : Int32 = 20_000
 
 ///|
 /// One file selected for scanning / rewriting.
@@ -81,21 +81,27 @@ fn ext_is_rule_file(path : String) -> Bool {
 fn collect_rule_files(dir : String) -> Result[Array[String], String] {
   let out : Array[String] = Array()
   let names = @liwensg_native.list_dir(dir) catch {
-    e => return Err("cannot read rules directory " + dir + ": " + Show::to_string(e))
+    e =>
+      return Err(
+        "cannot read rules directory " + dir + ": " + Show::to_string(e),
+      )
   }
   names.sort()
   for name in names {
-    if name == "." || name == ".." || name == ".git" || name == "_build" || name == ".mooncakes" {
+    if name == "." ||
+      name == ".." ||
+      name == ".git" ||
+      name == "_build" ||
+      name == ".mooncakes" {
       continue
     }
     let path = @liwensg_native.path_join(dir, name)
     if @liwensg_native.is_directory(path) {
       match collect_rule_files(path) {
-        Ok(sub) => {
+        Ok(sub) =>
           for item in sub {
             out.push(item)
           }
-        }
         Err(msg) => return Err(msg)
       }
     } else if ext_is_rule_file(path) {
@@ -106,7 +112,10 @@ fn collect_rule_files(dir : String) -> Result[Array[String], String] {
 }
 
 ///|
-fn parse_json_rules(text : String, path : String) -> Result[Array[@rule.RuleConfig], String] {
+fn parse_json_rules(
+  text : String,
+  path : String,
+) -> Result[Array[@rule.RuleConfig], String] {
   let json = @json.parse(text) catch {
     e => return Err("malformed JSON in " + path + ": " + e.to_string())
   }
@@ -170,11 +179,10 @@ pub fn load_rules_spec(
           let out : Array[@rule.RuleConfig] = Array()
           for file in files {
             match load_rule_file(file) {
-              Ok(configs) => {
+              Ok(configs) =>
                 for config in configs {
                   out.push(config)
                 }
-              }
               Err(msg) => return Err(msg)
             }
           }
@@ -227,13 +235,12 @@ pub fn collect_sources(
     None => None
   }
   let sandbox = @liwensg_native.PathSandbox::new(workspace_root) catch {
-    e => return Err("invalid workspace " + workspace_root + ": " + Show::to_string(e))
+    e =>
+      return Err(
+        "invalid workspace " + workspace_root + ": " + Show::to_string(e),
+      )
   }
-  let target_specs = if args.targets.is_empty() {
-    ["."]
-  } else {
-    args.targets
-  }
+  let target_specs = if args.targets.is_empty() { ["."] } else { args.targets }
   let file_targets : Array[String] = Array()
   let dir_targets : Array[String] = Array()
   for target in target_specs {
@@ -269,7 +276,7 @@ pub fn collect_sources(
           Some(bytes) =>
             if !seen.contains(rel) {
               seen.set(rel, true)
-              out.push({ path: rel, lang, bytes })
+              out.push({ path: rel, lang, bytes, })
             }
           None => ()
         }
@@ -283,14 +290,16 @@ pub fn collect_sources(
     use_default_ignores: true,
     max_file_bytes: @liwensg_native.DEFAULT_MAX_FILE_BYTES,
   }
-  let walker = @liwensg_native.WorkspaceWalker::new(sandbox, options=options)
+  let walker = @liwensg_native.WorkspaceWalker::new(sandbox, options~)
   let walked = walker.walk() catch {
     e => return Err("workspace walk failed: " + Show::to_string(e))
   }
   for file in walked {
     if out.length() >= CLI_MAX_FILES {
       return Err(
-        "too many files (limit " + CLI_MAX_FILES.to_string() + "); narrow the target paths",
+        "too many files (limit " +
+        CLI_MAX_FILES.to_string() +
+        "); narrow the target paths",
       )
     }
     let mut selected = dir_targets.is_empty()
@@ -320,7 +329,7 @@ pub fn collect_sources(
         match lang {
           Some(lang) => {
             seen.set(file.path, true)
-            out.push({ path: file.path, lang, bytes })
+            out.push({ path: file.path, lang, bytes, })
           }
           None => ()
         }
@@ -335,11 +344,13 @@ pub fn collect_sources(
     } else {
       b.path.length()
     }
-    while i < limit && a.path.get_char(i).unwrap() == b.path.get_char(i).unwrap() {
+    while i < limit &&
+          a.path.get_char(i).unwrap() == b.path.get_char(i).unwrap() {
       i = i + 1
     }
     if i < a.path.length() && i < b.path.length() {
-      a.path.get_char(i).unwrap().to_int() - b.path.get_char(i).unwrap().to_int()
+      a.path.get_char(i).unwrap().to_int() -
+      b.path.get_char(i).unwrap().to_int()
     } else {
       a.path.length() - b.path.length()
     }
@@ -354,7 +365,9 @@ fn detect_language_by_extension(path : String) -> @cst.LangId? {
   let lower = path.to_lower()
   if lower.has_suffix(".mbt") || lower.has_suffix(".mbtx") {
     Some(@cst.LangId::MoonBit)
-  } else if lower.has_suffix(".ts") || lower.has_suffix(".mts") || lower.has_suffix(".cts") {
+  } else if lower.has_suffix(".ts") ||
+    lower.has_suffix(".mts") ||
+    lower.has_suffix(".cts") {
     Some(@cst.LangId::TypeScript)
   } else if lower.has_suffix(".tsx") {
     Some(@cst.LangId::Tsx)
@@ -362,7 +375,10 @@ fn detect_language_by_extension(path : String) -> @cst.LangId? {
     Some(@cst.LangId::Python)
   } else if lower.has_suffix(".rs") {
     Some(@cst.LangId::Rust)
-  } else if lower.has_suffix(".js") || lower.has_suffix(".mjs") || lower.has_suffix(".cjs") || lower.has_suffix(".jsx") {
+  } else if lower.has_suffix(".js") ||
+    lower.has_suffix(".mjs") ||
+    lower.has_suffix(".cjs") ||
+    lower.has_suffix(".jsx") {
     Some(@cst.LangId::JavaScript)
   } else if lower.has_suffix(".json") {
     Some(@cst.LangId::Json)

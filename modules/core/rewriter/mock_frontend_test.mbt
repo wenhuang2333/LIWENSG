@@ -9,22 +9,24 @@ struct RwMock {
 
 ///|
 fn RwMock::new() -> RwMock {
-  { dummy: () }
+  { dummy: (), }
 }
 
 ///|
 priv struct RwCursor {
   chars : Array[Char]
-  mut i : Int
+  mut i : Int32
 }
 
 ///|
 fn rw_skip_ws(cur : RwCursor) -> Unit {
   while cur.i < cur.chars.length() &&
-    (cur.chars[cur.i] == ' ' ||
-      cur.chars[cur.i] == '\n' ||
-      cur.chars[cur.i] == '\t' ||
-      cur.chars[cur.i] == '\r') {
+        (
+          cur.chars[cur.i] == ' ' ||
+          cur.chars[cur.i] == '\n' ||
+          cur.chars[cur.i] == '\t' ||
+          cur.chars[cur.i] == '\r'
+        ) {
     cur.i = cur.i + 1
   }
 }
@@ -33,19 +35,19 @@ fn rw_skip_ws(cur : RwCursor) -> Unit {
 fn rw_read_token(cur : RwCursor) -> String {
   let start = cur.i
   while cur.i < cur.chars.length() &&
-    cur.chars[cur.i] != ' ' &&
-    cur.chars[cur.i] != '\n' &&
-    cur.chars[cur.i] != '\t' &&
-    cur.chars[cur.i] != '\r' &&
-    cur.chars[cur.i] != '(' &&
-    cur.chars[cur.i] != ')' {
+        cur.chars[cur.i] != ' ' &&
+        cur.chars[cur.i] != '\n' &&
+        cur.chars[cur.i] != '\t' &&
+        cur.chars[cur.i] != '\r' &&
+        cur.chars[cur.i] != '(' &&
+        cur.chars[cur.i] != ')' {
     cur.i = cur.i + 1
   }
   String::from_array(cur.chars[start:cur.i])
 }
 
 ///|
-fn rw_find_close(chars : Array[Char], open_index : Int) -> Int {
+fn rw_find_close(chars : Array[Char], open_index : Int32) -> Int32 {
   let mut depth = 0
   let mut i = open_index
   while i < chars.length() {
@@ -126,7 +128,7 @@ fn rw_parse(text : String) -> @cst.CstTree {
   let bytes = @utf8.encode(text)
   let b = @cst.CstBuilder::new(bytes, @cst.LangId::Custom("rwmock"))
   b.open_node("program", "", 0, chars.length(), @cst.FLAG_NAMED)
-  let cur : RwCursor = { chars, i: 0 }
+  let cur : RwCursor = { chars, i: 0, }
   while true {
     rw_skip_ws(cur)
     if cur.i >= chars.length() {
@@ -165,10 +167,7 @@ impl @cst.FrontendAdapter for RwMock with fn is_trivia_kind(_self, kind) {
 }
 
 ///|
-impl @cst.FrontendAdapter for RwMock with fn is_unwrap_shell_kind(
-  _self,
-  kind,
-) {
+impl @cst.FrontendAdapter for RwMock with fn is_unwrap_shell_kind(_self, kind) {
   kind == "program"
 }
 
@@ -208,7 +207,7 @@ fn rw_compile(
   fix : String?,
 ) -> @matcher.CompiledRule {
   let base = @rule.RuleConfig::new(id, @cst.LangId::Custom("rwmock"), node)
-  let cfg = { ..base, fix }
+  let cfg = { ..base, fix, }
   @matcher.compile_rule(RwMock::new(), cfg) catch {
     e => abort("compile failed: " + Show::to_string(e))
   }

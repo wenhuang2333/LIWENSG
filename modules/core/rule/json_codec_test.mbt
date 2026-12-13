@@ -8,9 +8,7 @@ fn parse_ok(text : String) -> @rule.RuleConfig {
 
 ///|
 fn parse_err(text : String) -> @rule.RuleError {
-  let _ = @rule.parse_rule_json(text) catch {
-    e => return e
-  }
+  let _ = @rule.parse_rule_json(text) catch { e => return e }
   abort("expected a rule error")
 }
 
@@ -125,10 +123,11 @@ test "snake_case aliases are accepted" {
   assert_eq(cfg.language, @cst.LangId::Python)
   assert_eq(cfg.fix, Some("$T"))
   match cfg.rule {
-    All(nodes) => match nodes[1] {
-      Inside(rel) => assert_true(rel.stop_by is End)
-      _ => abort("expected inside")
-    }
+    All(nodes) =>
+      match nodes[1] {
+        Inside(rel) => assert_true(rel.stop_by is End)
+        _ => abort("expected inside")
+      }
     _ => abort("expected All")
   }
   match cfg.transform["T"] {
@@ -171,18 +170,19 @@ test "string shorthand and stopBy until" {
     #|}
   let cfg = parse_ok(text)
   match cfg.rule {
-    All(nodes) => match nodes[1] {
-      Inside(rel) =>
-        match rel.stop_by {
-          Until(boundary) =>
-            match boundary {
-              Kind(name) => assert_eq(name, "program")
-              _ => abort("expected kind boundary")
-            }
-          _ => abort("expected until")
-        }
-      _ => abort("expected inside")
-    }
+    All(nodes) =>
+      match nodes[1] {
+        Inside(rel) =>
+          match rel.stop_by {
+            Until(boundary) =>
+              match boundary {
+                Kind(name) => assert_eq(name, "program")
+                _ => abort("expected kind boundary")
+              }
+            _ => abort("expected until")
+          }
+        _ => abort("expected inside")
+      }
     _ => abort("expected All")
   }
 }
@@ -191,8 +191,7 @@ test "string shorthand and stopBy until" {
 test "reserved v0.2 fields raise UnsupportedInV01" {
   let cases : Array[(String, String)] = [
     (
-      "{ \"id\": \"r\", \"language\": \"ts\", \"rule\": { \"nthChild\": 2 } }",
-      "nthChild",
+      "{ \"id\": \"r\", \"language\": \"ts\", \"rule\": { \"nthChild\": 2 } }", "nthChild",
     ),
     (
       "{ \"id\": \"r\", \"language\": \"ts\", \"rule\": { \"kind\": \"x\" }, \"rewriters\": [] }",
@@ -238,15 +237,17 @@ test "schema violations are reported clearly" {
     InvalidRuleSchema(detail) => assert_true(detail.contains("id"))
     other => abort("expected InvalidRuleSchema, got " + Show::to_string(other))
   }
-  match parse_err(
-    "{ \"id\": \"r\", \"language\": \"ts\", \"rule\": { \"kind\": \"x\" }, \"unknown\": 1 }",
-  ) {
+  match
+    parse_err(
+      "{ \"id\": \"r\", \"language\": \"ts\", \"rule\": { \"kind\": \"x\" }, \"unknown\": 1 }",
+    ) {
     InvalidRuleSchema(detail) => assert_true(detail.contains("unknown"))
     _ => abort("expected InvalidRuleSchema")
   }
-  match parse_err(
-    "{ \"id\": \"r\", \"language\": \"ts\", \"rule\": { \"pattern\": { \"context\": \"x\" } } }",
-  ) {
+  match
+    parse_err(
+      "{ \"id\": \"r\", \"language\": \"ts\", \"rule\": { \"pattern\": { \"context\": \"x\" } } }",
+    ) {
     InvalidRuleSchema(detail) => assert_true(detail.contains("code"))
     _ => abort("expected InvalidRuleSchema")
   }

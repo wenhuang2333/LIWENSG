@@ -61,18 +61,10 @@ test "nested edit composes into an equal-span capture" {
     "$X - $Y",
     captures,
   )
-  let inner = candidate(
-    "inner",
-    1,
-    @cst.ByteSpan::new(0, 4),
-    "IN",
-    Map([]),
-  )
-  let (patches, deferred) = @rewriter.resolve_and_compose(
-    bytes,
-    tree,
-    [outer, inner],
-  )
+  let inner = candidate("inner", 1, @cst.ByteSpan::new(0, 4), "IN", Map([]))
+  let (patches, deferred) = @rewriter.resolve_and_compose(bytes, tree, [
+    outer, inner,
+  ])
   assert_eq(deferred.length(), 0)
   assert_eq(patches.length(), 1)
   assert_eq(patches[0].span.start, 0)
@@ -95,11 +87,9 @@ test "nested edit inside one capture composes and preserves the other" {
     captures,
   )
   let inner = candidate("inner", 2, @cst.ByteSpan::new(5, 10), "R", Map([]))
-  let (patches, deferred) = @rewriter.resolve_and_compose(
-    bytes,
-    tree,
-    [outer, inner],
-  )
+  let (patches, deferred) = @rewriter.resolve_and_compose(bytes, tree, [
+    outer, inner,
+  ])
   assert_eq(deferred.length(), 0)
   assert_eq(patches.length(), 1)
   let output = @rewriter.apply_disjoint_patches(bytes, patches)
@@ -114,11 +104,9 @@ test "inner edit in a dead-code capture is dropped" {
   captures.set("Y", @matcher.Single(2))
   let outer = candidate("outer", 0, @cst.ByteSpan::new(0, 10), "$X!", captures)
   let inner = candidate("inner", 2, @cst.ByteSpan::new(5, 10), "R", Map([]))
-  let (patches, deferred) = @rewriter.resolve_and_compose(
-    bytes,
-    tree,
-    [outer, inner],
-  )
+  let (patches, deferred) = @rewriter.resolve_and_compose(bytes, tree, [
+    outer, inner,
+  ])
   assert_eq(deferred.length(), 0)
   assert_eq(patches.length(), 1)
   let output = @rewriter.apply_disjoint_patches(bytes, patches)
@@ -138,11 +126,9 @@ test "repeated capture renders composed text once per reference" {
     captures,
   )
   let inner = candidate("inner", 1, @cst.ByteSpan::new(0, 4), "IN", Map([]))
-  let (patches, deferred) = @rewriter.resolve_and_compose(
-    bytes,
-    tree,
-    [outer, inner],
-  )
+  let (patches, deferred) = @rewriter.resolve_and_compose(bytes, tree, [
+    outer, inner,
+  ])
   assert_eq(deferred.length(), 0)
   assert_eq(patches.length(), 1)
   let output = @rewriter.apply_disjoint_patches(bytes, patches)

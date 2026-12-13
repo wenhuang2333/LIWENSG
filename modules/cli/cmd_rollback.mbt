@@ -59,10 +59,7 @@ pub fn cmd_rollback(args : CliArgs, root : String) -> CliOutcome {
   let target = rollback_target(root, id)
   let result = store.rollback(target, force=args.force) catch {
     @tx.TxError::TxNotFoundOrExpired(value) =>
-      return fail_out(
-        2,
-        "liwensg: transaction not found or expired: " + value,
-      )
+      return fail_out(2, "liwensg: transaction not found or expired: " + value)
     @tx.TxError::HashMismatchOnRollback(path~, expected~, actual~) =>
       return outcome(
         3,

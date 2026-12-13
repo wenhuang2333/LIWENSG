@@ -41,6 +41,7 @@ pub fn Engine::dump_cst(Self, lang~ : @cst.LangId, source~ : Bytes, is_expr? : B
 pub fn Engine::has_language(Self, @cst.LangId) -> Bool
 pub fn Engine::new() -> Self
 pub fn Engine::parse(Self, lang~ : @cst.LangId, source~ : Bytes) -> @cst.CstTree raise SgError
+pub fn Engine::parse_fragment(Self, lang~ : @cst.LangId, source~ : Bytes, hint? : @cst.FragmentHint) -> @cst.CstTree raise SgError
 pub fn Engine::preview_transaction(Self, workspace_root~ : String, files~ : Array[(@cst.LangId, String, Bytes)], rules~ : ArrayView[@matcher.CompiledRule], fixpoint? : @rewriter.FixpointConfig, oracle? : &@tx.SemanticOracle, type_guard? : @tx.TypeGuardConfig) -> @tx.PreparedTx raise SgError
 pub fn Engine::register_frontend(Self, &@cst.FrontendAdapter) -> Unit
 pub fn Engine::rewrite_bytes(Self, lang~ : @cst.LangId, source~ : Bytes, rules~ : ArrayView[@matcher.CompiledRule], config? : @rewriter.FixpointConfig) -> @rewriter.RewriteOutcome raise SgError

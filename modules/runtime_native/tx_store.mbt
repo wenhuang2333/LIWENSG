@@ -48,7 +48,7 @@ pub struct TxStore {
 
 ///|
 pub fn TxStore::new(root : String) -> TxStore raise @tx.TxError {
-  { sandbox: PathSandbox::new(root) }
+  { sandbox: PathSandbox::new(root), }
 }
 
 ///|
@@ -103,7 +103,7 @@ fn hash_bytes(bytes : Bytes) -> String {
 pub fn TxStore::commit(
   self : TxStore,
   prepared : @tx.PreparedTx,
-  allow_partial_on_reject? : Bool = false,
+  allow_partial_on_reject~ : Bool = false,
   expected_hashes? : Map[String, String],
   extra_cert_path? : String,
 ) -> CommitResult raise @tx.TxError {
@@ -162,9 +162,7 @@ pub fn TxStore::commit(
     if failure is None {
       match staged.get(entry.path) {
         Some(bytes) => {
-          let resolved : String? = try {
-            Some(self.sandbox.resolve(entry.path))
-          } catch {
+          let resolved : String? = Some(self.sandbox.resolve(entry.path)) catch {
             err => {
               failure = Some(Show::to_string(err))
               None
@@ -172,9 +170,7 @@ pub fn TxStore::commit(
           }
           match resolved {
             Some(abs) => {
-              let original : Bytes? = try {
-                Some(read_file_bytes(abs))
-              } catch {
+              let original : Bytes? = Some(read_file_bytes(abs)) catch {
                 err => {
                   failure = Some(Show::to_string(err))
                   None
@@ -214,7 +210,12 @@ pub fn TxStore::commit(
     }
     None => ()
   }
-  { tx_id: certificate.tx_id, files_written, certificate_path: cert_path, new_hashes: new_hashes_for(certificate) }
+  {
+    tx_id: certificate.tx_id,
+    files_written,
+    certificate_path: cert_path,
+    new_hashes: new_hashes_for(certificate),
+  }
 }
 
 ///|
@@ -228,7 +229,10 @@ fn new_hashes_for(certificate : @tx.PatchCertificate) -> Map[String, String] {
 }
 
 ///|
-fn TxStore::resolve_certificate_path(self : TxStore, id_or_path : String) -> String {
+fn TxStore::resolve_certificate_path(
+  self : TxStore,
+  id_or_path : String,
+) -> String {
   if id_or_path.contains("/") || id_or_path.has_suffix(".json") {
     id_or_path
   } else {
@@ -307,7 +311,7 @@ fn TxStore::rollback_certificate(
 pub fn TxStore::rollback(
   self : TxStore,
   id_or_path : String,
-  force? : Bool = false,
+  force~ : Bool = false,
 ) -> RollbackResult raise @tx.TxError {
   let certificate = self.load_certificate(id_or_path)
   self.rollback_certificate(certificate, force)
@@ -315,7 +319,9 @@ pub fn TxStore::rollback(
 
 ///|
 /// List all certificate ids currently stored, sorted for determinism.
-pub fn TxStore::list_certificates(self : TxStore) -> Array[String] raise @tx.TxError {
+pub fn TxStore::list_certificates(
+  self : TxStore,
+) -> Array[String] raise @tx.TxError {
   let dir = self.cert_dir()
   let out : Array[String] = Array()
   if !file_exists(dir) {

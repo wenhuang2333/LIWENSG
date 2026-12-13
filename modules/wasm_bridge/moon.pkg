@@ -20,16 +20,7 @@ import {
 supported_targets = "+js+wasm-gc"
 
 options(
-  link: {
-    "js": {
-      "exports": [
-        "abi_search",
-        "abi_rewrite",
-        "abi_dump_cst",
-        "abi_list_languages",
-        "abi_list_presets",
-      ],
-      "format": "esm",
-    },
-  },
+  link: { "js": { "format": "esm" } },
 )
+
+pkgtype(kind: "foreign_library")

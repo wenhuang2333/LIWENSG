@@ -2,13 +2,14 @@
 fn flags_to_string(flags : UInt32) -> String {
   let sb = StringBuilder()
   let mut first = true
-  for (flag, name) in [
-    (FLAG_NAMED, "NAMED"),
-    (FLAG_TRIVIA, "TRIVIA"),
-    (FLAG_ERROR, "ERROR"),
-    (FLAG_MISSING, "MISSING"),
-    (FLAG_LEAF, "LEAF"),
-  ] {
+  for
+    (flag, name) in [
+      (FLAG_NAMED, "NAMED"),
+      (FLAG_TRIVIA, "TRIVIA"),
+      (FLAG_ERROR, "ERROR"),
+      (FLAG_MISSING, "MISSING"),
+      (FLAG_LEAF, "LEAF"),
+    ] {
     if (flags & flag) != 0U {
       if !first {
         sb.write_string("|")
@@ -21,7 +22,7 @@ fn flags_to_string(flags : UInt32) -> String {
 }
 
 ///|
-fn escape_preview(text : String, limit : Int) -> String {
+fn escape_preview(text : String, limit : Int32) -> String {
   let sb = StringBuilder()
   let mut count = 0
   for ch in text {

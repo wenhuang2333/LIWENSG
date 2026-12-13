@@ -10,8 +10,7 @@ fn catch_yaml_error(body : () -> Unit raise YamlRuleError) -> String {
 
 ///|
 test "basic yaml rule with block scalar" {
-  let text =
-    "id: no-console\n" +
+  let text = "id: no-console\n" +
     "language: typescript\n" +
     "severity: warning\n" +
     "message: Avoid console.log\n" +
@@ -24,17 +23,15 @@ test "basic yaml rule with block scalar" {
   assert_eq(cfg.severity, @rule.Severity::Warning)
   assert_eq(cfg.message, "Avoid console.log")
   match cfg.rule {
-    @rule.RuleNode::Pattern(spec) => {
+    @rule.RuleNode::Pattern(spec) =>
       assert_true(spec.code.contains("console.log($$$ARGS)"))
-    }
     _ => abort("expected a pattern rule")
   }
 }
 
 ///|
 test "folded block scalar and aliases" {
-  let text =
-    "id: folded\n" +
+  let text = "id: folded\n" +
     "language: python\n" +
     "message: >\n" +
     "  line one\n" +
@@ -63,8 +60,7 @@ test "folded block scalar and aliases" {
 
 ///|
 test "snake_case aliases in pattern and relations" {
-  let text =
-    "id: snake\n" +
+  let text = "id: snake\n" +
     "language: tsx\n" +
     "rule:\n" +
     "  pattern:\n" +
@@ -99,8 +95,7 @@ test "snake_case aliases in pattern and relations" {
 
 ///|
 test "constraints transform and fixpoint" {
-  let text =
-    "id: rewrite\n" +
+  let text = "id: rewrite\n" +
     "language: python\n" +
     "rule:\n" +
     "  pattern: old($A)\n" +
@@ -135,8 +130,7 @@ test "constraints transform and fixpoint" {
 
 ///|
 test "transform replace" {
-  let text =
-    "id: replace\n" +
+  let text = "id: replace\n" +
     "language: rust\n" +
     "rule:\n" +
     "  pattern: foo($A)\n" +
@@ -161,8 +155,7 @@ test "transform replace" {
 
 ///|
 test "multi document stream" {
-  let text =
-    "---\n" +
+  let text = "---\n" +
     "id: first\n" +
     "language: typescript\n" +
     "rule:\n" +
@@ -188,7 +181,7 @@ test "multi document stream" {
 
 ///|
 test "single document parser rejects multiple docs" {
-  let message = catch_yaml_error(fn () raise YamlRuleError {
+  let message = catch_yaml_error(fn() raise YamlRuleError {
     let _ = parse_rule_yaml(
       "---\nid: a\nlanguage: ts\nrule:\n  kind: x\n---\nid: b\nlanguage: ts\nrule:\n  kind: y\n",
     )
@@ -199,7 +192,7 @@ test "single document parser rejects multiple docs" {
 
 ///|
 test "empty stream is rejected" {
-  let message = catch_yaml_error(fn () raise YamlRuleError {
+  let message = catch_yaml_error(fn() raise YamlRuleError {
     let _ = parse_rule_yaml("# only a comment\n")
     ()
   })
@@ -208,7 +201,7 @@ test "empty stream is rejected" {
 
 ///|
 test "malformed yaml reports parse error" {
-  let message = catch_yaml_error(fn () raise YamlRuleError {
+  let message = catch_yaml_error(fn() raise YamlRuleError {
     let _ = parse_rule_yaml("id: [unclosed\n")
     ()
   })
@@ -217,7 +210,7 @@ test "malformed yaml reports parse error" {
 
 ///|
 test "v0.2 fields are rejected" {
-  let message = catch_yaml_error(fn () raise YamlRuleError {
+  let message = catch_yaml_error(fn() raise YamlRuleError {
     let _ = parse_rule_yaml(
       "id: future\nlanguage: ts\nrewriters: []\nrule:\n  kind: identifier\n",
     )
@@ -233,7 +226,7 @@ test "duplicate mapping keys are rejected" {
     (@yaml.Yaml::String("id"), @yaml.Yaml::String("a")),
     (@yaml.Yaml::String("id"), @yaml.Yaml::String("b")),
   ])
-  let message = catch_yaml_error(fn () raise YamlRuleError {
+  let message = catch_yaml_error(fn() raise YamlRuleError {
     let _ = yaml_to_json(value)
     ()
   })
@@ -242,8 +235,7 @@ test "duplicate mapping keys are rejected" {
 
 ///|
 test "yaml anchors and aliases resolve" {
-  let text =
-    "id: anchored\n" +
+  let text = "id: anchored\n" +
     "language: typescript\n" +
     "rule: &base\n" +
     "  pattern: foo($A)\n" +
@@ -253,8 +245,7 @@ test "yaml anchors and aliases resolve" {
   let cfg = parse_rule_yaml(text)
   assert_eq(cfg.id, "anchored")
   // A YAML anchor on a mapping is transparent after alias resolution.
-  let alias_text =
-    "id: alias\n" +
+  let alias_text = "id: alias\n" +
     "language: typescript\n" +
     "rule: &r\n" +
     "  kind: identifier\n" +
@@ -282,20 +273,18 @@ test "yaml to json preserves integer representation" {
     _ => abort("expected fixpoint object")
   }
   match fp.get("maxIterations") {
-    Some(@json.Json::Number(_, repr~)) => {
+    Some(@json.Json::Number(_, repr~)) =>
       match repr {
         Some(r) => assert_eq(r, "7")
         None => abort("expected integer repr")
       }
-    }
     _ => abort("expected number")
   }
 }
 
 ///|
 test "json round trip string" {
-  let text =
-    "id: round\n" +
+  let text = "id: round\n" +
     "language: moonbit\n" +
     "rule:\n" +
     "  pattern: $X + $Y\n"

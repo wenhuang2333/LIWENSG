@@ -60,7 +60,12 @@ test "Any unions root kinds and metavariable patterns are universe" {
 test "utils are resolved for root kinds" {
   let utils : Map[String, @rule.RuleNode] = Map([])
   utils.set("isCall", @rule.RuleNode::Kind("call_expression"))
-  match @rule.analyze_root_kinds(@rule.RuleNode::Matches("isCall"), utils, resolve_known) {
+  match
+    @rule.analyze_root_kinds(
+      @rule.RuleNode::Matches("isCall"),
+      utils,
+      resolve_known,
+    ) {
     Exact(names) => assert_eq(names, ["call_expression"])
     Universe => abort("expected exact")
   }

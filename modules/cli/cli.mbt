@@ -23,17 +23,17 @@ pub(all) struct CliOutcome {
 
 ///|
 pub fn outcome(code : Int32, stdout : String, stderr : String) -> CliOutcome {
-  { code, stdout, stderr }
+  { code, stdout, stderr, }
 }
 
 ///|
 pub fn ok_out(stdout : String) -> CliOutcome {
-  { code: 0, stdout, stderr: "" }
+  { code: 0, stdout, stderr: "", }
 }
 
 ///|
 pub fn fail_out(code : Int32, message : String) -> CliOutcome {
-  { code, stdout: "", stderr: message + "\n" }
+  { code, stdout: "", stderr: message + "\n", }
 }
 
 ///|
@@ -45,8 +45,7 @@ fn usage_for(command : String) -> String {
       "usage: liwensg rollback <tx_id_or_cert_path> [--force] [--workspace DIR]"
     "scan" =>
       "usage: liwensg scan [-l <LANG>] [-p <PATTERN>] [--rules <PATH|builtin:ID>] [--strictness smart|cst|ast|relaxed|signature] [--format pretty|json|sarif|github] [-o PATH] [--no-ignore] [--glob G] <TARGET...>"
-    "test" =>
-      "usage: liwensg test --rules <PATH|builtin:moonbit-1.0>"
+    "test" => "usage: liwensg test --rules <PATH|builtin:moonbit-1.0>"
     "dump" =>
       "usage: liwensg dump -l <LANG> [--expr] [--trivia] (<CODE> | --file <PATH>)"
     _ => "usage: liwensg <rewrite|rollback|scan|test|dump> [options]"
@@ -122,15 +121,15 @@ fn compile_patterns(
 ) -> Result[Array[@matcher.CompiledRule], CliOutcome] {
   let pattern = match args.pattern {
     Some(value) => value
-    None => return Err(fail_out(2, "liwensg: --pattern is required without --rules"))
+    None =>
+      return Err(fail_out(2, "liwensg: --pattern is required without --rules"))
   }
   let strictness = match strictness_from_name(args.strictness) {
     Some(value) => value
-    None => {
+    None =>
       return Err(
         fail_out(2, "liwensg: unknown strictness \"" + args.strictness + "\""),
       )
-    }
   }
   let out : Array[@matcher.CompiledRule] = Array()
   let seen : Map[String, Bool] = Map([])
@@ -144,18 +143,14 @@ fn compile_patterns(
       Some(template) =>
         engine.compile_pattern(
           lang=source.lang,
-          pattern=pattern,
+          pattern~,
           strictness~,
           rewrite=template,
         ) catch {
           e => return Err(fail_out(2, "liwensg: " + Show::to_string(e)))
         }
       None =>
-        engine.compile_pattern(
-          lang=source.lang,
-          pattern=pattern,
-          strictness~,
-        ) catch {
+        engine.compile_pattern(lang=source.lang, pattern~, strictness~) catch {
           e => return Err(fail_out(2, "liwensg: " + Show::to_string(e)))
         }
     }
@@ -209,7 +204,7 @@ fn has_cycle_or_growth(prepared : @tx.PreparedTx) -> Bool {
 }
 
 ///|
-fn rejection_count(prepared : @tx.PreparedTx) -> Int {
+fn rejection_count(prepared : @tx.PreparedTx) -> Int32 {
   let mut count = 0
   for entry in prepared.certificate.entries {
     count = count + entry.rejected_edits.length()
@@ -244,7 +239,11 @@ fn all_rejected(prepared : @tx.PreparedTx) -> Array[@tx.RejectedEditInfo] {
 }
 
 ///|
-fn write_output_file(root : String, path : String, text : String) -> Result[Unit, String] {
+fn write_output_file(
+  root : String,
+  path : String,
+  text : String,
+) -> Result[Unit, String] {
   let abs = if @liwensg_native.path_is_absolute(path) {
     @liwensg_native.lexical_normalize(path)
   } else {

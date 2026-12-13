@@ -16,7 +16,7 @@ pub const PRIME64_5 : UInt64 = 0x27D4EB2F165667C5UL
 
 ///|
 /// Rotate a 64-bit value left by `r` bits (`0 <= r < 64`).
-pub fn rotl64(x : UInt64, r : Int) -> UInt64 {
+pub fn rotl64(x : UInt64, r : Int32) -> UInt64 {
   let rr = r & 63
   if rr == 0 {
     x
@@ -50,7 +50,7 @@ pub fn avalanche64(h0 : UInt64) -> UInt64 {
 }
 
 ///|
-fn read_u32_le(bytes : BytesView, pos : Int) -> UInt64 {
+fn read_u32_le(bytes : BytesView, pos : Int32) -> UInt64 {
   bytes[pos].to_uint64() |
   (bytes[pos + 1].to_uint64() << 8) |
   (bytes[pos + 2].to_uint64() << 16) |
@@ -58,7 +58,7 @@ fn read_u32_le(bytes : BytesView, pos : Int) -> UInt64 {
 }
 
 ///|
-fn read_u64_le(bytes : BytesView, pos : Int) -> UInt64 {
+fn read_u64_le(bytes : BytesView, pos : Int32) -> UInt64 {
   bytes[pos].to_uint64() |
   (bytes[pos + 1].to_uint64() << 8) |
   (bytes[pos + 2].to_uint64() << 16) |
@@ -73,7 +73,7 @@ fn read_u64_le(bytes : BytesView, pos : Int) -> UInt64 {
 /// Standard pure MoonBit XXH64 over a byte view.
 ///
 /// The result is bit-identical on every backend (native / wasm / wasm-gc / js).
-pub fn xxh64(bytes : BytesView, seed? : UInt64 = 0UL) -> UInt64 {
+pub fn xxh64(bytes : BytesView, seed~ : UInt64 = 0UL) -> UInt64 {
   let len = bytes.length()
   let mut h : UInt64 = 0UL
   let mut pos = 0

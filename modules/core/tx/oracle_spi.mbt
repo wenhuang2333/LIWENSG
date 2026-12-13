@@ -32,7 +32,8 @@ pub(all) suberror OracleError {
 pub impl Show for OracleError with fn output(self, logger) {
   match self {
     ExecutionFailed(detail) => logger.write_string("oracle failed: " + detail)
-    Timeout(ms) => logger.write_string("oracle timed out after " + ms.to_string() + "ms")
+    Timeout(ms) =>
+      logger.write_string("oracle timed out after " + ms.to_string() + "ms")
     ParseDiagnosticFailed(detail) =>
       logger.write_string("failed to parse oracle diagnostics: " + detail)
   }
@@ -43,11 +44,9 @@ pub impl Show for OracleError with fn output(self, logger) {
 /// this trait; concrete process-backed implementations live outside `core`.
 pub(open) trait SemanticOracle {
   fn name(Self) -> String
-  fn check(
-    Self,
-    workspace_root : String,
-    staged_files : Map[String, Bytes],
-  ) -> Array[SemanticDiagnostic] raise OracleError
+  fn check(Self, workspace_root : String, staged_files : Map[String, Bytes]) -> Array[
+    SemanticDiagnostic,
+  ] raise OracleError
 }
 
 ///|

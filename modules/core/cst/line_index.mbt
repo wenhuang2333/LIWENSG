@@ -40,7 +40,11 @@ pub fn LineIndex::from_bytes(source : Bytes) -> LineIndex {
   {
     source,
     line_starts: starts,
-    eol: if crlf > lf { LineEnding::CrLf } else { LineEnding::Lf },
+    eol: if crlf > lf {
+      LineEnding::CrLf
+    } else {
+      LineEnding::Lf
+    },
     source_len: len.to_int(),
   }
 }
@@ -57,7 +61,7 @@ pub fn LineIndex::line_ending(self : LineIndex) -> LineEnding {
 
 ///|
 /// Index of the line containing `byte` (0-based).
-fn LineIndex::row_of(self : LineIndex, byte : Int32) -> Int {
+fn LineIndex::row_of(self : LineIndex, byte : Int32) -> Int32 {
   let starts = self.line_starts
   let mut lo = 0
   let mut hi = starts.length() - 1
@@ -91,7 +95,7 @@ pub fn LineIndex::byte_to_ts_point(
 
 ///|
 /// Count UTF-16 code units in `bytes[start..stop)`.
-fn utf16_units_in(bytes : BytesView, start : Int, stop : Int) -> Int {
+fn utf16_units_in(bytes : BytesView, start : Int32, stop : Int32) -> Int32 {
   let mut units = 0
   let mut i = start
   while i < stop && i < bytes.length() {
@@ -140,7 +144,7 @@ pub fn LineIndex::line_to_byte_span(
 ) -> ByteSpan {
   let n = self.line_starts.length()
   if n == 0 {
-    return { start: 0, end: 0 }
+    return { start: 0, end: 0, }
   }
   let idx = if line_1based < 1 {
     0
@@ -165,7 +169,7 @@ pub fn LineIndex::line_to_byte_span(
       }
     }
   }
-  { start, end }
+  { start, end, }
 }
 
 ///|

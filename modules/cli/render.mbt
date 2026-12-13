@@ -122,7 +122,7 @@ pub fn render_github_annotations(matches : Array[ScanMatch]) -> String {
 /// Human-readable scan report.
 pub fn render_scan_pretty(
   matches : Array[ScanMatch],
-  files_scanned : Int,
+  files_scanned : Int32,
   truncated : Bool,
 ) -> String {
   let buf = StringBuilder()
@@ -146,11 +146,7 @@ pub fn render_scan_pretty(
     " file(s), " +
     matches.length().to_string() +
     " match(es)" +
-    (if truncated {
-      " (truncated)"
-    } else {
-      ""
-    }) +
+    (if truncated { " (truncated)" } else { "" }) +
     "\n",
   )
   buf.to_string()
@@ -160,7 +156,7 @@ pub fn render_scan_pretty(
 /// Machine-readable scan document (`--format json`).
 pub fn render_scan_json(
   matches : Array[ScanMatch],
-  files_scanned : Int,
+  files_scanned : Int32,
   truncated : Bool,
 ) -> String {
   let items : Array[@json.Json] = Array()

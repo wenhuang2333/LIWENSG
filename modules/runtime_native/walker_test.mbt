@@ -19,15 +19,17 @@ fn walker_temp_root(tag : String) -> String {
 
 ///|
 fn walker_write(path : String, text : String) -> Unit raise @tx.TxError {
-  @liwensg_native.atomic_write_text(path, text, "test-" + @liwensg_native.now_nanos().to_string())
+  @liwensg_native.atomic_write_text(
+    path,
+    text,
+    "test-" + @liwensg_native.now_nanos().to_string(),
+  )
 }
 
 ///|
 fn walker_paths(walker : @liwensg_native.WorkspaceWalker) -> Array[String] {
   let out : Array[String] = Array()
-  let files = walker.walk() catch {
-    _ => abort("walk failed")
-  }
+  let files = walker.walk() catch { _ => abort("walk failed") }
   for file in files {
     out.push(file.path)
   }
@@ -65,7 +67,10 @@ fn make_walker_fixture(root : String) -> Unit raise @tx.TxError {
   walker_write(@liwensg_native.path_join(root, "keep.log"), "keep")
   walker_write(@liwensg_native.path_join(root, "_build/e.mbt"), "fn e() {}\n")
   walker_write(@liwensg_native.path_join(root, "build/c.mbt"), "fn c() {}\n")
-  walker_write(@liwensg_native.path_join(root, "node_modules/d.js"), "module.exports = 1\n")
+  walker_write(
+    @liwensg_native.path_join(root, "node_modules/d.js"),
+    "module.exports = 1\n",
+  )
   walker_write(@liwensg_native.path_join(root, "sub/b.mbt"), "fn b() {}\n")
 }
 
@@ -75,9 +80,7 @@ test "walker honours gitignore and default ignores" {
   @liwensg_native.ensure_dir(root) catch {
     _ => abort("ensure_dir failed")
   }
-  defer {
-    @liwensg_native.remove_dir_all(root)
-  }
+  defer @liwensg_native.remove_dir_all(root)
   make_walker_fixture(root) catch {
     _ => abort("fixture failed")
   }
@@ -88,7 +91,7 @@ test "walker honours gitignore and default ignores" {
     ..@liwensg_native.WalkOptions::default(),
     include_globs: ["*.mbt"],
   }
-  let walker = @liwensg_native.WorkspaceWalker::new(sandbox, options=options)
+  let walker = @liwensg_native.WorkspaceWalker::new(sandbox, options~)
   let paths = walker_paths(walker)
   assert_eq(paths.join(","), "a.mbt,sub/b.mbt")
 }
@@ -99,9 +102,7 @@ test "walker --no-ignore keeps build and node_modules contents" {
   @liwensg_native.ensure_dir(root) catch {
     _ => abort("ensure_dir failed")
   }
-  defer {
-    @liwensg_native.remove_dir_all(root)
-  }
+  defer @liwensg_native.remove_dir_all(root)
   make_walker_fixture(root) catch {
     _ => abort("fixture failed")
   }
@@ -114,12 +115,9 @@ test "walker --no-ignore keeps build and node_modules contents" {
     use_default_ignores: false,
     include_globs: ["*.mbt"],
   }
-  let walker = @liwensg_native.WorkspaceWalker::new(sandbox, options=options)
+  let walker = @liwensg_native.WorkspaceWalker::new(sandbox, options~)
   let paths = walker_paths(walker)
-  assert_eq(
-    paths.join(","),
-    "_build/e.mbt,a.mbt,build/c.mbt,sub/b.mbt",
-  )
+  assert_eq(paths.join(","), "_build/e.mbt,a.mbt,build/c.mbt,sub/b.mbt")
 }
 
 ///|
@@ -128,9 +126,7 @@ test "walker exclude globs prune matched subtrees" {
   @liwensg_native.ensure_dir(root) catch {
     _ => abort("ensure_dir failed")
   }
-  defer {
-    @liwensg_native.remove_dir_all(root)
-  }
+  defer @liwensg_native.remove_dir_all(root)
   make_walker_fixture(root) catch {
     _ => abort("fixture failed")
   }
@@ -142,7 +138,7 @@ test "walker exclude globs prune matched subtrees" {
     include_globs: ["*.mbt"],
     exclude_globs: ["sub/**"],
   }
-  let walker = @liwensg_native.WorkspaceWalker::new(sandbox, options=options)
+  let walker = @liwensg_native.WorkspaceWalker::new(sandbox, options~)
   assert_eq(walker_paths(walker).join(","), "a.mbt")
 }
 
@@ -152,9 +148,7 @@ test "walker collect_sources skips binary files" {
   @liwensg_native.ensure_dir(root) catch {
     _ => abort("ensure_dir failed")
   }
-  defer {
-    @liwensg_native.remove_dir_all(root)
-  }
+  defer @liwensg_native.remove_dir_all(root)
   walker_write(@liwensg_native.path_join(root, "a.mbt"), "fn a() {}\n") catch {
     _ => abort("write failed")
   }

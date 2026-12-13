@@ -50,8 +50,7 @@ pub fn project_old_line_to_new(
       }
       return patch.new_start_line + offset
     }
-    delta =
-      delta +
+    delta = delta +
       (patch.new_end_line - patch.new_start_line) -
       (patch.old_end_line - patch.old_start_line)
   }
@@ -86,7 +85,7 @@ pub fn diff_diagnostics_with_projection(
   baseline : Array[SemanticDiagnostic],
   after : Array[SemanticDiagnostic],
   patches : Array[LineShiftPatch],
-  deny_new_warnings? : Bool = false,
+  deny_new_warnings~ : Bool = false,
 ) -> Array[SemanticDiagnostic] {
   let projected : Map[String, Int32] = Map([])
   for diag in baseline {

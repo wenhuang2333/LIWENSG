@@ -96,7 +96,10 @@ test "abi_dump_cst returns nodes for a MoonBit expression" {
   )
   assert_true(abi_as_bool(abi_get(doc, "ok")))
   let data = abi_get(doc, "data")
-  assert_eq(abi_as_string(abi_get(data, "cst_sexp")).contains("call_expr"), true)
+  assert_eq(
+    abi_as_string(abi_get(data, "cst_sexp")).contains("call_expr"),
+    true,
+  )
   let nodes = abi_as_array(abi_get(data, "nodes"))
   assert_true(nodes.length() > 0)
   match abi_get(data, "error_count") {
@@ -131,7 +134,10 @@ test "abi_rewrite returns output, diff, traces and certificate" {
   )
   assert_true(abi_as_bool(abi_get(doc, "ok")))
   let data = abi_get(doc, "data")
-  assert_eq(abi_as_string(abi_get(data, "output")), "fn f() { let xs = Array() }")
+  assert_eq(
+    abi_as_string(abi_get(data, "output")),
+    "fn f() { let xs = Array() }",
+  )
   assert_true(abi_as_string(abi_get(data, "unified_diff")).contains("+fn f()"))
   assert_eq(abi_as_string(abi_get(data, "stop_reason")), "converged")
   assert_eq(abi_as_array(abi_get(data, "applied_edits")).length(), 1)
@@ -173,9 +179,7 @@ test "invalid JSON and unknown languages use the error envelope" {
     abi_as_string(abi_get(abi_get(bad, "error"), "code")),
     "INVALID_JSON",
   )
-  let unknown = abi_json(
-    abi_dump_cst("{\"lang\":\"cobol\",\"source\":\"x\"}"),
-  )
+  let unknown = abi_json(abi_dump_cst("{\"lang\":\"cobol\",\"source\":\"x\"}"))
   assert_true(!abi_as_bool(abi_get(unknown, "ok")))
   assert_eq(
     abi_as_string(abi_get(abi_get(unknown, "error"), "code")),

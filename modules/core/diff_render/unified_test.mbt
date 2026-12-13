@@ -31,7 +31,12 @@ test "unified diff keeps three lines of context" {
 
 ///|
 test "unified diff with custom context zero" {
-  let diff = @diff_render.render_unified_diff("f.txt", "a\nb\nc\n", "a\nB\nc\n", context=0)
+  let diff = @diff_render.render_unified_diff(
+    "f.txt",
+    "a\nb\nc\n",
+    "a\nB\nc\n",
+    context=0,
+  )
   assert_true(diff.contains("@@ -2 +2 @@"))
   assert_false(diff.contains(" a\n"))
 }

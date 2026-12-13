@@ -38,9 +38,7 @@ test "flat left-associative addition converges in one iteration" {
   let engine = moonbit_engine()
   let rule = compile_add_rule(engine)
   let outcome = rewrite_text(
-    engine,
-    rule,
-    "fn f(a, b, c, d) { a + b + c + d }\n",
+    engine, rule, "fn f(a, b, c, d) { a + b + c + d }\n",
   )
   assert_eq(outcome.iterations, 1)
   assert_eq(
@@ -54,9 +52,7 @@ test "five-level parenthesised addition converges in one iteration" {
   let engine = moonbit_engine()
   let rule = compile_add_rule(engine)
   let outcome = rewrite_text(
-    engine,
-    rule,
-    "fn f(a, b, c, d, e) {\n  let x = ((((a + b) + c) + d) + e)\n}\n",
+    engine, rule, "fn f(a, b, c, d, e) {\n  let x = ((((a + b) + c) + d) + e)\n}\n",
   )
   assert_eq(outcome.iterations, 1)
   let output = @utf8.decode_lossy(outcome.output_bytes)
@@ -152,9 +148,7 @@ test "nested negation is stripped in one round" {
     e => abort(Show::to_string(e))
   }
   let outcome = rewrite_text(
-    engine,
-    rule,
-    "fn f(b : Bool) {\n  let y = !!!!b\n}\n",
+    engine, rule, "fn f(b : Bool) {\n  let y = !!!!b\n}\n",
   )
   let output = @utf8.decode_lossy(outcome.output_bytes)
   assert_true(output.contains("let y = b"))
@@ -170,11 +164,7 @@ test "swapping operands trips cycle detection" {
   ) catch {
     e => abort(Show::to_string(e))
   }
-  let outcome = rewrite_text(
-    engine,
-    rule,
-    "fn f() {\n  let y = a + b\n}\n",
-  )
+  let outcome = rewrite_text(engine, rule, "fn f() {\n  let y = a + b\n}\n")
   match outcome.stop_reason {
     @rewriter.CycleDetected(..) => ()
     other => abort("expected cycle, got " + Show::to_string(other))
@@ -200,7 +190,7 @@ test "call wrapping trips the growth guard" {
     engine,
     rule,
     "fn f() {\n  let y = g(x)\n}\n",
-    config=config,
+    config~,
   )
   match outcome.stop_reason {
     @rewriter.GrowthLimitExceeded(..) => ()
@@ -255,9 +245,7 @@ test "preview_transaction stages bytes and certifies exact rollback" {
     Some(value) => value
     None => abort("missing staged file")
   }
-  assert_true(
-    @utf8.decode_lossy(staged_bytes).contains("add(add(a, b), c)"),
-  )
+  assert_true(@utf8.decode_lossy(staged_bytes).contains("add(add(a, b), c)"))
   let cert = prepared.certificate
   assert_eq(cert.schema_version, @tx.CERT_SCHEMA_VERSION)
   assert_eq(cert.engine_version, @tx.ENGINE_VERSION)

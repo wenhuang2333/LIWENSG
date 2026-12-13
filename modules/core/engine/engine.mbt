@@ -35,7 +35,7 @@ pub struct Engine {
 
 ///|
 pub fn Engine::new() -> Engine {
-  { frontends: Map([]), extensions: Array() }
+  { frontends: Map([]), extensions: Array(), }
 }
 
 ///|
@@ -66,15 +66,11 @@ pub fn Engine::has_language(self : Engine, lang : @cst.LangId) -> Bool {
 }
 
 ///|
-pub fn Engine::supports_incremental(
-  self : Engine,
-  lang : @cst.LangId,
-) -> Bool {
+pub fn Engine::supports_incremental(self : Engine, lang : @cst.LangId) -> Bool {
   match self.frontends.get(lang) {
     Some(frontend) => {
       let session = @cst.FrontendAdapter::open_incremental_session(
-        frontend,
-        b"",
+        frontend, b"",
       ) catch {
         _ => return false
       }
@@ -116,10 +112,10 @@ pub fn Engine::compile_pattern(
   self : Engine,
   lang~ : @cst.LangId,
   pattern~ : String,
-  strictness? : @rule.MatchStrictness = @rule.MatchStrictness::Smart,
+  strictness~ : @rule.MatchStrictness = @rule.MatchStrictness::Smart,
   rewrite? : String,
 ) -> @matcher.CompiledRule raise SgError {
-  let spec = @rule.PatternSpec::new(pattern, strictness=strictness)
+  let spec = @rule.PatternSpec::new(pattern, strictness~)
   // Ad-hoc patterns get a stable, content-derived id so several patterns can
   // coexist in one rule set without their fixpoint templates colliding.
   let seed = pattern +
@@ -130,12 +126,8 @@ pub fn Engine::compile_pattern(
     })
   let hex = @hash.to_hex16(@hash.xxh64(@utf8.encode(seed)[:]))
   let id = "adhoc-pattern-" + hex[0:8].to_owned()
-  let base = @rule.RuleConfig::new(
-    id,
-    lang,
-    @rule.RuleNode::Pattern(spec),
-  )
-  let config = { ..base, fix: rewrite }
+  let base = @rule.RuleConfig::new(id, lang, @rule.RuleNode::Pattern(spec))
+  let config = { ..base, fix: rewrite, }
   self.compile_rule(config)
 }
 
@@ -189,7 +181,7 @@ pub fn Engine::parse_fragment(
   self : Engine,
   lang~ : @cst.LangId,
   source~ : Bytes,
-  hint? : @cst.FragmentHint = @cst.FragmentHint::Expr,
+  hint~ : @cst.FragmentHint = @cst.FragmentHint::Expr,
 ) -> @cst.CstTree raise SgError {
   let frontend = self.frontend_of(lang)
   match @cst.FrontendAdapter::parse_fragment(frontend, source, hint) {
@@ -212,7 +204,11 @@ pub fn Engine::search_tree(
     Some(value) => value.steps_left
     None => 10_000
   }
-  let matches = @matcher.match_all_rules(tree, rules.to_owned(), budget_steps=steps)
+  let matches = @matcher.match_all_rules(
+    tree,
+    rules.to_owned(),
+    budget_steps=steps,
+  )
   let out : Array[MatchResult] = Array()
   for m in matches {
     out.push({
@@ -264,16 +260,17 @@ pub fn Engine::dump_cst(
   self : Engine,
   lang~ : @cst.LangId,
   source~ : Bytes,
-  is_expr? : Bool = false,
-  include_trivia? : Bool = false,
+  is_expr~ : Bool = false,
+  include_trivia~ : Bool = false,
 ) -> String raise SgError {
   let frontend = self.frontend_of(lang)
   let tree = if is_expr {
-    match @cst.FrontendAdapter::parse_fragment(
-      frontend,
-      source,
-      @cst.FragmentHint::Expr,
-    ) {
+    match
+      @cst.FrontendAdapter::parse_fragment(
+        frontend,
+        source,
+        @cst.FragmentHint::Expr,
+      ) {
       Some(value) => value
       None =>
         @cst.FrontendAdapter::parse(frontend, source) catch {
@@ -340,11 +337,7 @@ fn rules_for_language(
 }
 
 ///|
-fn pick_rule_id(
-  work : FileWork,
-  old_start : Int32,
-  old_end : Int32,
-) -> String {
+fn pick_rule_id(work : FileWork, old_start : Int32, old_end : Int32) -> String {
   for edit in work.outcome.applied_edits {
     let overlaps = if old_start == old_end {
       edit.span.start <= old_start && old_start <= edit.span.end
@@ -402,7 +395,9 @@ fn count_accepted(
 }
 
 ///|
-fn rejected_info_from_global(rejected : @rewriter.RejectedGlobalPatch) -> @tx.RejectedEditInfo {
+fn rejected_info_from_global(
+  rejected : @rewriter.RejectedGlobalPatch,
+) -> @tx.RejectedEditInfo {
   {
     rule_id: rejected.patch.rule_id,
     tier: rejected.tier,
@@ -462,16 +457,9 @@ pub fn Engine::preview_transaction(
     let (lang, path, before) = entry
     let frontend = self.frontend_of(lang)
     let applicable = rules_for_language(rules, lang)
-    let rule_id = if applicable.length() == 1 {
-      applicable[0].id()
-    } else {
-      ""
-    }
+    let rule_id = if applicable.length() == 1 { applicable[0].id() } else { "" }
     let outcome = @rewriter.rewrite_fixpoint(
-      frontend,
-      before,
-      applicable,
-      fixpoint_config,
+      frontend, before, applicable, fixpoint_config,
     ) catch {
       err => raise SgError::ParseFailed(lang~, detail=Show::to_string(err))
     }
@@ -501,11 +489,7 @@ pub fn Engine::preview_transaction(
       tier2_name = Some(@tx.SemanticOracle::name(semantic))
       if guard_config.enabled && !all_global.is_empty() {
         let result = @rewriter.run_tier2_type_guard(
-          semantic,
-          workspace_root,
-          base_files,
-          all_global,
-          guard_config,
+          semantic, workspace_root, base_files, all_global, guard_config,
         ) catch {
           err =>
             raise SgError::OracleFailed(
@@ -592,7 +576,9 @@ pub fn Engine::preview_transaction(
   for entry in entries {
     tx_seed.write_string(entry.before_hash)
   }
-  let tx_hash = @hash.to_hex16(@hash.xxh64(@utf8.encode(tx_seed.to_string())[:]))
+  let tx_hash = @hash.to_hex16(
+    @hash.xxh64(@utf8.encode(tx_seed.to_string())[:]),
+  )
   let tx_id = "tx-19700101-000000-" + tx_hash[0:8].to_owned()
   let certificate : @tx.PatchCertificate = {
     schema_version: @tx.CERT_SCHEMA_VERSION,
@@ -626,10 +612,7 @@ pub fn Engine::verify_rule(
   let failures : Array[VerificationFailure] = Array()
   let mut index : Int32 = 0
   for code in valid_cases {
-    let tree = @cst.FrontendAdapter::parse(
-      frontend,
-      @utf8.encode(code),
-    ) catch {
+    let tree = @cst.FrontendAdapter::parse(frontend, @utf8.encode(code)) catch {
       err =>
         raise SgError::ParseFailed(
           lang=rule.language,
@@ -650,10 +633,7 @@ pub fn Engine::verify_rule(
     let code = entry.0
     let expected = entry.1
     let _ = expected
-    let tree = @cst.FrontendAdapter::parse(
-      frontend,
-      @utf8.encode(code),
-    ) catch {
+    let tree = @cst.FrontendAdapter::parse(frontend, @utf8.encode(code)) catch {
       err =>
         raise SgError::ParseFailed(
           lang=rule.language,
@@ -670,9 +650,5 @@ pub fn Engine::verify_rule(
     }
     index = index + 1
   }
-  {
-    rule_id: rule.id,
-    passed: failures.is_empty(),
-    failures,
-  }
+  { rule_id: rule.id, passed: failures.is_empty(), failures, }
 }

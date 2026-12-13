@@ -33,7 +33,7 @@ fn span_hits_dirty(span : @cst.ByteSpan, dirty : Array[@cst.ByteSpan]) -> Bool {
 }
 
 ///|
-fn dirty_coverage(spans : Array[@cst.ByteSpan]) -> Int {
+fn dirty_coverage(spans : Array[@cst.ByteSpan]) -> Int32 {
   let mut total = 0
   for span in spans {
     total = total + (span.end - span.start).to_int()
@@ -42,7 +42,11 @@ fn dirty_coverage(spans : Array[@cst.ByteSpan]) -> Int {
 }
 
 ///|
-fn add_subtree_ids(tree : @cst.CstTree, start : Int32, set : Map[Int32, Bool]) -> Unit {
+fn add_subtree_ids(
+  tree : @cst.CstTree,
+  start : Int32,
+  set : Map[Int32, Bool],
+) -> Unit {
   let end = tree.node(start).subtree_end
   let mut i = start
   while i < end {
@@ -136,13 +140,13 @@ pub fn match_rules_scoped(
   tree : @cst.CstTree,
   rules : Array[CompiledRule],
   dirty_spans : Array[@cst.ByteSpan],
-  budget_steps? : Int = 10_000,
+  budget_steps~ : Int32 = 10_000,
 ) -> Array[RuleMatch] {
   let dirty = @cst.merge_overlapping_spans(dirty_spans)
   let covered = dirty_coverage(dirty)
   let source_len = tree.source().length().to_int()
   if source_len == 0 || covered * 100 > source_len * 45 {
-    return match_all_rules(tree, rules, budget_steps=budget_steps)
+    return match_all_rules(tree, rules, budget_steps~)
   }
   let candidates = scoped_candidate_ids(tree, rules, dirty)
   let out : Array[RuleMatch] = Array()

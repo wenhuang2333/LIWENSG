@@ -4,12 +4,12 @@
 priv enum EscState {
   Code
   LineComment
-  BlockComment(Int)
+  BlockComment(Int32)
   Quoted(Char)
   RawString(String)
   MoonMultiline
   Template
-  Interp(Int)
+  Interp(Int32)
 }
 
 ///|
@@ -43,7 +43,7 @@ pub fn Sentinel::is_multi(self : Sentinel) -> Bool {
 #derive(Eq, @debug.Debug)
 pub(all) struct EscapedPattern {
   text : String
-  salt : Int
+  salt : Int32
   expando : Char
 }
 
@@ -58,12 +58,12 @@ fn is_upper_or_digit(c : Char) -> Bool {
 }
 
 ///|
-fn sentinel_base(salt : Int) -> String {
+fn sentinel_base(salt : Int32) -> String {
   "__LIWENSG_MV" + salt.to_string() + "_"
 }
 
 ///|
-fn make_sentinel(salt : Int, kind : String, payload : String) -> String {
+fn make_sentinel(salt : Int32, kind : String, payload : String) -> String {
   sentinel_base(salt) + kind + "_" + payload + "__"
 }
 
@@ -86,7 +86,7 @@ pub fn decode_sentinel(text : String) -> Sentinel? {
     return None
   }
   let rest = inner[de + 1:]
-  let payload_of = fn(kind_len : Int) -> String? {
+  let payload_of = fn(kind_len : Int32) -> String? {
     let payload = rest[kind_len:]
     if payload.length() < 2 {
       None
@@ -120,7 +120,7 @@ pub fn decode_sentinel(text : String) -> Sentinel? {
 }
 
 ///|
-fn line_starts_at(chars : Array[Char], i : Int) -> Bool {
+fn line_starts_at(chars : Array[Char], i : Int32) -> Bool {
   let mut j = i
   while j > 0 {
     j = j - 1
@@ -136,7 +136,7 @@ fn line_starts_at(chars : Array[Char], i : Int) -> Bool {
 }
 
 ///|
-fn looks_like_char_literal(chars : Array[Char], i : Int) -> Bool {
+fn looks_like_char_literal(chars : Array[Char], i : Int32) -> Bool {
   // `chars[i]` is the opening quote. Look for a closing quote before a
   // newline; Rust lifetimes have no closing quote.
   let mut j = i + 1
@@ -159,7 +159,7 @@ fn looks_like_char_literal(chars : Array[Char], i : Int) -> Bool {
 }
 
 ///|
-fn starts_with_at(chars : Array[Char], i : Int, lit : String) -> Bool {
+fn starts_with_at(chars : Array[Char], i : Int32, lit : String) -> Bool {
   let lc = lit.to_array()
   if i + lc.length() > chars.length() {
     return false
@@ -173,7 +173,7 @@ fn starts_with_at(chars : Array[Char], i : Int, lit : String) -> Bool {
 }
 
 ///|
-fn rust_raw_terminator(chars : Array[Char], i : Int) -> (Int, String)? {
+fn rust_raw_terminator(chars : Array[Char], i : Int32) -> (Int32, String)? {
   // `r###"` / `br###"` / `cr###"`. Returns (index after opening quote, term).
   let mut j = i
   if j < chars.length() && (chars[j] == 'b' || chars[j] == 'c') {
@@ -196,7 +196,7 @@ fn rust_raw_terminator(chars : Array[Char], i : Int) -> (Int, String)? {
 }
 
 ///|
-fn choose_salt(text : String) -> Int {
+fn choose_salt(text : String) -> Int32 {
   let mut salt = 1
   while true {
     let marker = sentinel_base(salt)
@@ -302,8 +302,11 @@ pub fn escape_pattern(
           }
         }
         // MoonBit multiline string starters `#|` / `$|` at line start.
-        if spec.moonbit_multiline_strings() && (c == '#' || c == '$') &&
-          i + 1 < n && chars[i + 1] == '|' && line_starts_at(chars, i) {
+        if spec.moonbit_multiline_strings() &&
+          (c == '#' || c == '$') &&
+          i + 1 < n &&
+          chars[i + 1] == '|' &&
+          line_starts_at(chars, i) {
           out.write_char(c)
           out.write_char('|')
           states.push(MoonMultiline)
@@ -311,8 +314,11 @@ pub fn escape_pattern(
           continue
         }
         // Triple-quoted strings (Python).
-        if spec.python_triple_strings() && (c == '"' || c == '\'') && i + 2 < n &&
-          chars[i + 1] == c && chars[i + 2] == c {
+        if spec.python_triple_strings() &&
+          (c == '"' || c == '\'') &&
+          i + 2 < n &&
+          chars[i + 1] == c &&
+          chars[i + 2] == c {
           let term = String::make(3, c)
           out.write_char(c)
           out.write_char(c)
@@ -339,7 +345,9 @@ pub fn escape_pattern(
             }
           }
           if allowed {
-            if c == '\'' && spec.char_literals() && !looks_like_char_literal(chars, i) {
+            if c == '\'' &&
+              spec.char_literals() &&
+              !looks_like_char_literal(chars, i) {
               // Rust lifetime, not a char literal.
               out.write_char(c)
               i = i + 1
@@ -386,38 +394,36 @@ pub fn escape_pattern(
                 i = j
                 continue
               }
-            } else {
               // run == 3
-              if after < n && chars[after] == '_' {
-                let mut j = after + 1
-                while j < n && is_upper_or_digit(chars[j]) {
-                  j = j + 1
-                }
-                let seq = if j > after + 1 {
-                  String::from_array(chars[after + 1:j])
-                } else {
-                  anon_seq.to_string()
-                }
-                anon_seq = anon_seq + 1
-                out.write_string(make_sentinel(salt, "AM", seq))
-                i = j
-                continue
-              } else if after < n && chars[after].is_ascii_uppercase() {
-                let mut j = after + 1
-                while j < n && is_upper_or_digit(chars[j]) {
-                  j = j + 1
-                }
-                let name = String::from_array(chars[after:j])
-                out.write_string(make_sentinel(salt, "M", name))
-                i = j
-                continue
-              } else if after >= n || !is_ident_char(chars[after]) {
-                let seq = anon_seq.to_string()
-                anon_seq = anon_seq + 1
-                out.write_string(make_sentinel(salt, "AM", seq))
-                i = after
-                continue
+            } else if after < n && chars[after] == '_' {
+              let mut j = after + 1
+              while j < n && is_upper_or_digit(chars[j]) {
+                j = j + 1
               }
+              let seq = if j > after + 1 {
+                String::from_array(chars[after + 1:j])
+              } else {
+                anon_seq.to_string()
+              }
+              anon_seq = anon_seq + 1
+              out.write_string(make_sentinel(salt, "AM", seq))
+              i = j
+              continue
+            } else if after < n && chars[after].is_ascii_uppercase() {
+              let mut j = after + 1
+              while j < n && is_upper_or_digit(chars[j]) {
+                j = j + 1
+              }
+              let name = String::from_array(chars[after:j])
+              out.write_string(make_sentinel(salt, "M", name))
+              i = j
+              continue
+            } else if after >= n || !is_ident_char(chars[after]) {
+              let seq = anon_seq.to_string()
+              anon_seq = anon_seq + 1
+              out.write_string(make_sentinel(salt, "AM", seq))
+              i = after
+              continue
             }
           }
         }
@@ -465,7 +471,7 @@ pub fn escape_pattern(
           let _ = states.pop()
         }
       }
-      RawString(term) => {
+      RawString(term) =>
         if starts_with_at(chars, i, term) {
           let tc = term.to_array()
           for k = 0; k < tc.length(); k = k + 1 {
@@ -477,8 +483,7 @@ pub fn escape_pattern(
           out.write_char(c)
           i = i + 1
         }
-      }
-      MoonMultiline => {
+      MoonMultiline =>
         if c == '\n' {
           out.write_char(c)
           i = i + 1
@@ -487,7 +492,9 @@ pub fn escape_pattern(
           while j < n && (chars[j] == ' ' || chars[j] == '\t') {
             j = j + 1
           }
-          if j + 1 < n && (chars[j] == '#' || chars[j] == '$') && chars[j + 1] == '|' {
+          if j + 1 < n &&
+            (chars[j] == '#' || chars[j] == '$') &&
+            chars[j + 1] == '|' {
             continue
           }
           let _ = states.pop()
@@ -495,8 +502,7 @@ pub fn escape_pattern(
           out.write_char(c)
           i = i + 1
         }
-      }
-      Template => {
+      Template =>
         if c == '\\' && i + 1 < n {
           out.write_char(c)
           out.write_char(chars[i + 1])
@@ -514,8 +520,7 @@ pub fn escape_pattern(
           out.write_char(c)
           i = i + 1
         }
-      }
     }
   }
-  { text: out.to_string(), salt, expando }
+  { text: out.to_string(), salt, expando, }
 }

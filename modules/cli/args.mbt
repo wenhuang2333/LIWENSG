@@ -87,7 +87,7 @@ fn default_args(command : String) -> CliArgs {
 }
 
 ///|
-fn find_equals(text : String) -> Int {
+fn find_equals(text : String) -> Int32 {
   let mut i = 0
   while i < text.length() {
     if text.get_char(i).unwrap() == '=' {
@@ -263,20 +263,18 @@ pub fn parse_cli_args(argv : Array[String]) -> Result[CliArgs, String] {
           Err(msg) => return Err(msg)
         }
       }
-    } else {
-      if command == "rollback" {
-        match args.tx_id {
-          None => args.tx_id = Some(token)
-          Some(_) => args.targets.push(token)
-        }
-      } else if command == "dump" {
-        match args.code {
-          None => args.code = Some(token)
-          Some(_) => args.targets.push(token)
-        }
-      } else {
-        args.targets.push(token)
+    } else if command == "rollback" {
+      match args.tx_id {
+        None => args.tx_id = Some(token)
+        Some(_) => args.targets.push(token)
       }
+    } else if command == "dump" {
+      match args.code {
+        None => args.code = Some(token)
+        Some(_) => args.targets.push(token)
+      }
+    } else {
+      args.targets.push(token)
     }
     i = i + 1
   }

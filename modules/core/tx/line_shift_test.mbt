@@ -76,7 +76,9 @@ test "diagnostic projection ignores patches for other files" {
 
 ///|
 test "diagnostic projection avoids false positives on shifted baseline" {
-  let baseline = [diag("a.mbt", 20, "Type mismatch: Int vs String", Some("E0001"))]
+  let baseline = [
+    diag("a.mbt", 20, "Type mismatch: Int vs String", Some("E0001")),
+  ]
   // A patch replaces 2 lines with 4 lines above line 20, shifting it by +2.
   let patches : Array[@tx.LineShiftPatch] = [
     {
@@ -88,11 +90,7 @@ test "diagnostic projection avoids false positives on shifted baseline" {
     },
   ]
   let after = [diag("a.mbt", 22, "Type mismatch: Int vs String", Some("E0001"))]
-  let fresh = @tx.diff_diagnostics_with_projection(
-    baseline,
-    after,
-    patches,
-  )
+  let fresh = @tx.diff_diagnostics_with_projection(baseline, after, patches)
   assert_eq(fresh.length(), 0)
 }
 

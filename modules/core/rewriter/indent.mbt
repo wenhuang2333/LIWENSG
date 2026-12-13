@@ -63,7 +63,11 @@ pub fn eol_text(eol : @cst.LineEnding) -> String {
 }
 
 ///|
-fn all_horizontal_space(chars : Array[Char], start : Int, stop : Int) -> Bool {
+fn all_horizontal_space(
+  chars : Array[Char],
+  start : Int32,
+  stop : Int32,
+) -> Bool {
   let mut i = start
   while i < stop {
     if !is_horizontal_space(chars[i]) {
@@ -108,7 +112,7 @@ pub fn reindent_replacement(
       } else {
         let mut whitespace = 0
         while line_start + whitespace < stop &&
-          is_horizontal_space(chars[line_start + whitespace]) {
+              is_horizontal_space(chars[line_start + whitespace]) {
           whitespace = whitespace + 1
         }
         let mut strip = 0
@@ -121,9 +125,7 @@ pub fn reindent_replacement(
           }
         }
         out.write_string(base_indent)
-        out.write_string(
-          String::from_array(chars[line_start + strip:stop]),
-        )
+        out.write_string(String::from_array(chars[line_start + strip:stop]))
       }
       if i < n {
         out.write_string(eol_string)

@@ -76,14 +76,14 @@ pub impl @cst.IncrementalSession for TsIncrementalSession with fn apply_edits_an
   let raw_ranges = edited_old.changed_ranges(new_ts_tree)
   let changed : Array[@cst.ByteSpan] = Array()
   for range in raw_ranges {
-    let span : @cst.ByteSpan = { start: range.start_byte, end: range.end_byte }
+    let span : @cst.ByteSpan = { start: range.start_byte, end: range.end_byte, }
     changed.push(span)
   }
   let mut delta : Int32 = 0
   for edit in disjoint_edits {
     let new_start = edit.start_byte() + delta
     let new_end = edit.new_end_byte() + delta
-    let span : @cst.ByteSpan = { start: new_start, end: new_end }
+    let span : @cst.ByteSpan = { start: new_start, end: new_end, }
     changed.push(span)
     delta = delta + (edit.new_end_byte() - edit.old_end_byte())
   }
@@ -97,9 +97,5 @@ pub impl @cst.IncrementalSession for TsIncrementalSession with fn apply_edits_an
   self.current_bytes = next_bytes
   self.current_ts_tree = new_ts_tree
   self.current_cst = new_cst
-  {
-    tree: new_cst,
-    changed_ranges: merged_dirty,
-    used_incremental: true,
-  }
+  { tree: new_cst, changed_ranges: merged_dirty, used_incremental: true, }
 }

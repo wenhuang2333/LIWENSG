@@ -67,18 +67,18 @@ pub struct MetaEnv {
 
 ///|
 pub fn MetaEnv::new() -> MetaEnv {
-  { bindings: Map([]), trail: [], epoch: 0 }
+  { bindings: Map([]), trail: [], epoch: 0, }
 }
 
 ///|
 /// O(1) checkpoint (the current trail length).
-pub fn MetaEnv::checkpoint(self : MetaEnv) -> Int {
+pub fn MetaEnv::checkpoint(self : MetaEnv) -> Int32 {
   self.trail.length()
 }
 
 ///|
 /// Undo every binding recorded after `cp`.
-pub fn MetaEnv::rollback(self : MetaEnv, cp : Int) -> Unit {
+pub fn MetaEnv::rollback(self : MetaEnv, cp : Int32) -> Unit {
   while self.trail.length() > cp {
     let entry = self.trail.pop().unwrap()
     match entry.prev {
@@ -92,7 +92,7 @@ pub fn MetaEnv::rollback(self : MetaEnv, cp : Int) -> Unit {
 ///|
 pub fn MetaEnv::bind(self : MetaEnv, name : String, capture : Capture) -> Unit {
   let prev = self.bindings.get(name)
-  self.trail.push({ name, prev })
+  self.trail.push({ name, prev, })
   self.bindings.set(name, capture)
   self.epoch = self.epoch + 1U
 }
@@ -108,7 +108,7 @@ pub fn MetaEnv::is_bound(self : MetaEnv, name : String) -> Bool {
 }
 
 ///|
-pub fn MetaEnv::binding_count(self : MetaEnv) -> Int {
+pub fn MetaEnv::binding_count(self : MetaEnv) -> Int32 {
   self.bindings.length().to_int()
 }
 
@@ -132,13 +132,13 @@ pub fn MetaEnv::each(self : MetaEnv, f : (String, Capture) -> Unit) -> Unit {
 ///|
 /// Cooperative step budget shared by one top-level rule evaluation.
 pub struct MatchBudget {
-  mut steps_left : Int
+  mut steps_left : Int32
   mut exceeded : Bool
 }
 
 ///|
-pub fn MatchBudget::new(steps~ : Int = 10_000) -> MatchBudget {
-  { steps_left: steps, exceeded: false }
+pub fn MatchBudget::new(steps~ : Int32 = 10_000) -> MatchBudget {
+  { steps_left: steps, exceeded: false, }
 }
 
 ///|

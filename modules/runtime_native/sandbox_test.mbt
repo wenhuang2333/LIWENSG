@@ -19,7 +19,11 @@ fn sandbox_temp_root(tag : String) -> String {
 
 ///|
 fn write_test_file(path : String, bytes : Bytes) -> Unit raise @tx.TxError {
-  @liwensg_native.atomic_write_file(path, bytes, "test-" + @liwensg_native.now_nanos().to_string())
+  @liwensg_native.atomic_write_file(
+    path,
+    bytes,
+    "test-" + @liwensg_native.now_nanos().to_string(),
+  )
 }
 
 ///|
@@ -28,10 +32,11 @@ test "path sandbox resolves inside and rejects escapes" {
   @liwensg_native.ensure_dir(root) catch {
     _ => abort("ensure_dir failed")
   }
-  defer {
-    @liwensg_native.remove_dir_all(root)
-  }
-  write_test_file(@liwensg_native.path_join(root, "a.mbt"), @utf8.encode("fn f() {}\n")) catch {
+  defer @liwensg_native.remove_dir_all(root)
+  write_test_file(
+    @liwensg_native.path_join(root, "a.mbt"),
+    @utf8.encode("fn f() {}\n"),
+  ) catch {
     _ => abort("write failed")
   }
   let sandbox = @liwensg_native.PathSandbox::new(root) catch {
@@ -66,10 +71,11 @@ test "path sandbox rejects .git components" {
   @liwensg_native.ensure_dir(@liwensg_native.path_join(root, ".git")) catch {
     _ => abort("ensure_dir failed")
   }
-  defer {
-    @liwensg_native.remove_dir_all(root)
-  }
-  write_test_file(@liwensg_native.path_join(root, ".git/config"), @utf8.encode("x")) catch {
+  defer @liwensg_native.remove_dir_all(root)
+  write_test_file(
+    @liwensg_native.path_join(root, ".git/config"),
+    @utf8.encode("x"),
+  ) catch {
     _ => abort("write failed")
   }
   let sandbox = @liwensg_native.PathSandbox::new(root) catch {
@@ -91,14 +97,15 @@ test "path sandbox detects binary payloads and enforces max size" {
   @liwensg_native.ensure_dir(root) catch {
     _ => abort("ensure_dir failed")
   }
-  defer {
-    @liwensg_native.remove_dir_all(root)
-  }
+  defer @liwensg_native.remove_dir_all(root)
   let binary : Bytes = Bytes::from_array([b'a', b'b', b'\x00', b'c'])
   write_test_file(@liwensg_native.path_join(root, "blob.bin"), binary) catch {
     _ => abort("write failed")
   }
-  write_test_file(@liwensg_native.path_join(root, "big.txt"), @utf8.encode("0123456789")) catch {
+  write_test_file(
+    @liwensg_native.path_join(root, "big.txt"),
+    @utf8.encode("0123456789"),
+  ) catch {
     _ => abort("write failed")
   }
   let sandbox = @liwensg_native.PathSandbox::new(root) catch {
@@ -131,15 +138,15 @@ test "atomic file write leaves no temporary files" {
   @liwensg_native.ensure_dir(root) catch {
     _ => abort("ensure_dir failed")
   }
-  defer {
-    @liwensg_native.remove_dir_all(root)
-  }
+  defer @liwensg_native.remove_dir_all(root)
   let target = @liwensg_native.path_join(root, "nested/out.txt")
   @liwensg_native.atomic_write_text(target, "hello", "n1") catch {
     _ => abort("atomic write failed")
   }
   assert_eq(@liwensg_native.read_text_file(target) catch { _ => "" }, "hello")
-  let names = @liwensg_native.list_dir(@liwensg_native.path_join(root, "nested")) catch {
+  let names = @liwensg_native.list_dir(
+    @liwensg_native.path_join(root, "nested"),
+  ) catch {
     _ => abort("list_dir failed")
   }
   assert_eq(names.length(), 1)

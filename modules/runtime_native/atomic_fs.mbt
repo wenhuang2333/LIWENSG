@@ -63,9 +63,7 @@ pub fn is_directory(path : String) -> Bool {
 
 ///|
 pub fn is_symlink(path : String) -> Bool {
-  let kind = @fs.kind(path, follow_symlink=false) catch {
-    _ => return false
-  }
+  let kind = @fs.kind(path, follow_symlink=false) catch { _ => return false }
   kind is @fs.FileKind::SymLink
 }
 
@@ -142,11 +140,7 @@ pub fn atomic_write_file(
   let base = path_basename(path)
   let tmp = path_join(dir, "." + base + ".liwensg.tmp." + nonce)
   let mut renamed = false
-  defer {
-    if !renamed {
-      remove_file_quiet(tmp)
-    }
-  }
+  defer (if !renamed { remove_file_quiet(tmp) })
   @fs.write_bytes_to_file(tmp, bytes) catch {
     err => raise io_fail(path, "write temp failed: " + fs_error_message(err))
   }
@@ -207,13 +201,9 @@ pub fn remove_dir_all(path : String) -> Unit {
     remove_file_quiet(path)
     return
   }
-  let names = @fs.read_dir(path) catch {
-    _ => return
-  }
+  let names = @fs.read_dir(path) catch { _ => return }
   for name in names {
     remove_dir_all(path_join(path, name))
   }
-  let _ = @fs.remove_dir(path) catch {
-    _ => ()
-  }
+  let _ = @fs.remove_dir(path) catch { _ => () }
 }

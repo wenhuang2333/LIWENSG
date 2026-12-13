@@ -60,11 +60,7 @@ pub fn Utf16ToUtf8Map::from_utf8(bytes : BytesView) -> Utf16ToUtf8Map {
     let next = pos + nbytes
     pos = if next > len { len } else { next }
   }
-  let final_table = if has_non_ascii || bom > 0 {
-    table
-  } else {
-    Array()
-  }
+  let final_table = if has_non_ascii || bom > 0 { table } else { Array() }
   {
     table: final_table,
     bom_offset: bom,
@@ -82,7 +78,11 @@ pub fn Utf16ToUtf8Map::to_utf8(self : Utf16ToUtf8Map, unit : Int32) -> Int32 {
   }
   if self.table.is_empty() {
     let v = unit + self.bom_offset
-    if v > self.byte_len { self.byte_len } else { v }
+    if v > self.byte_len {
+      self.byte_len
+    } else {
+      v
+    }
   } else if unit >= self.utf16_len {
     self.byte_len
   } else {

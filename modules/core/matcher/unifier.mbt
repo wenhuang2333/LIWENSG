@@ -110,7 +110,7 @@ fn text_eq_across(
 fn future_binding_sig(
   ir : PatternIr,
   pats : Array[PatElem],
-  pi : Int,
+  pi : Int32,
   env : MetaEnv,
 ) -> UInt64 {
   let mut sig = 0UL
@@ -169,7 +169,10 @@ fn bind_meta(
         nodes.length() == 1 && structural_eq(tree, nodes[0], tu)
       Some(Single(_)) | Some(RawText(_)) | Some(RawMulti(_)) => false
       None => {
-        env.bind(name, Multi(nodes=[tu], span=Some(tree.node(tu).span()), separator=None))
+        env.bind(
+          name,
+          Multi(nodes=[tu], span=Some(tree.node(tu).span()), separator=None),
+        )
         true
       }
     }
@@ -194,7 +197,7 @@ fn raw_capture_equal(a : Capture, b : Capture) -> Bool {
       }
     RawMulti(items=xs) =>
       match b {
-        RawMulti(items=ys) => {
+        RawMulti(items=ys) =>
           if xs.length() != ys.length() {
             false
           } else {
@@ -207,7 +210,6 @@ fn raw_capture_equal(a : Capture, b : Capture) -> Bool {
             }
             equal
           }
-        }
         _ => false
       }
     _ => false
@@ -228,9 +230,9 @@ fn raw_bind(env : MetaEnv, name : String, capture : Capture) -> Bool {
 ///|
 fn match_raw_list(
   elems : Array[RawElem],
-  ei : Int,
+  ei : Int32,
   items : Array[String],
-  ii : Int,
+  ii : Int32,
   env : MetaEnv,
   budget : MatchBudget,
 ) -> Bool {
@@ -283,9 +285,9 @@ fn match_raw_list(
 ///|
 fn match_raw_glob(
   elems : Array[RawElem],
-  ei : Int,
+  ei : Int32,
   text : StringView,
-  pos : Int,
+  pos : Int32,
   env : MetaEnv,
   budget : MatchBudget,
 ) -> Bool {
@@ -394,7 +396,8 @@ pub fn match_node(
     return false
   }
   match ir.raw.get(p) {
-    Some(template) => return match_raw_template(template, tree.node_text(t), env, budget)
+    Some(template) =>
+      return match_raw_template(template, tree.node_text(t), env, budget)
     None => ()
   }
   let pc = pattern_children(ir, p)
@@ -405,7 +408,7 @@ pub fn match_node(
     }
     return text_eq_across(ir.tree, p, tree, t)
   }
-  let memo : Map[(Int, Int, UInt64), Bool] = Map([])
+  let memo : Map[(Int32, Int32, UInt64), Bool] = Map([])
   match_seq(ir, tree, pc, tc, 0, 0, env, budget, memo)
 }
 
@@ -416,11 +419,11 @@ fn match_seq(
   tree : @cst.CstTree,
   pats : Array[PatElem],
   targets : Array[Int32],
-  pi : Int,
-  ti : Int,
+  pi : Int32,
+  ti : Int32,
   env : MetaEnv,
   budget : MatchBudget,
-  memo : Map[(Int, Int, UInt64), Bool],
+  memo : Map[(Int32, Int32, UInt64), Bool],
 ) -> Bool {
   if !budget.tick() {
     return false
@@ -473,7 +476,7 @@ fn match_seq(
             let ok = match prev {
               Multi(nodes~, ..) =>
                 nodes.length() == captured.length() &&
-                {
+                ({
                   let mut eq = true
                   for q = 0; q < captured.length(); q = q + 1 {
                     if !structural_eq(tree, nodes[q], captured[q]) {
@@ -482,16 +485,37 @@ fn match_seq(
                     }
                   }
                   eq
-                }
+                })
               Single(_) | RawText(_) | RawMulti(_) => false
             }
-            if ok && match_seq(ir, tree, pats, targets, pi + 1, ti + k, env, budget, memo) {
+            if ok &&
+              match_seq(
+                ir,
+                tree,
+                pats,
+                targets,
+                pi + 1,
+                ti + k,
+                env,
+                budget,
+                memo,
+              ) {
               return true
             }
           }
           None => {
-            env.bind(name, Multi(nodes=captured, span=span, separator=separator))
-            if match_seq(ir, tree, pats, targets, pi + 1, ti + k, env, budget, memo) {
+            env.bind(name, Multi(nodes=captured, span~, separator~))
+            if match_seq(
+                ir,
+                tree,
+                pats,
+                targets,
+                pi + 1,
+                ti + k,
+                env,
+                budget,
+                memo,
+              ) {
               return true
             }
           }
@@ -521,8 +545,9 @@ fn match_seq(
           Node(p) => ir.tree.kind_name(p)
           _ => ""
         }
-        while tpos < tn && !tree.node(targets[tpos]).is_named() &&
-          tree.kind_name(targets[tpos]) != pk {
+        while tpos < tn &&
+              !tree.node(targets[tpos]).is_named() &&
+              tree.kind_name(targets[tpos]) != pk {
           tpos = tpos + 1
         }
       }
@@ -536,7 +561,8 @@ fn match_seq(
         SingleMeta(p, _) => match_node(ir, tree, p, targets[tpos], env, budget)
         MultiMeta(_, _) => false
       }
-      if matched && match_seq(ir, tree, pats, targets, pi + 1, tpos + 1, env, budget, memo) {
+      if matched &&
+        match_seq(ir, tree, pats, targets, pi + 1, tpos + 1, env, budget, memo) {
         return true
       }
       env.rollback(cp)

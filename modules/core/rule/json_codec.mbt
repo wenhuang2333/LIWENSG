@@ -5,7 +5,10 @@ fn schema_error(detail : String) -> RuleError {
 }
 
 ///|
-fn expect_object(json : @json.Json, ctx : String) -> Map[String, @json.Json] raise RuleError {
+fn expect_object(
+  json : @json.Json,
+  ctx : String,
+) -> Map[String, @json.Json] raise RuleError {
   match json {
     Object(obj) => obj
     _ => raise schema_error(ctx + ": expected an object")
@@ -21,7 +24,10 @@ fn expect_string(json : @json.Json, ctx : String) -> String raise RuleError {
 }
 
 ///|
-fn expect_array(json : @json.Json, ctx : String) -> Array[@json.Json] raise RuleError {
+fn expect_array(
+  json : @json.Json,
+  ctx : String,
+) -> Array[@json.Json] raise RuleError {
   match json {
     Array(arr) => arr
     _ => raise schema_error(ctx + ": expected an array")
@@ -59,7 +65,10 @@ fn expect_string_array(
 }
 
 ///|
-fn obj_get_any(obj : Map[String, @json.Json], names : Array[String]) -> @json.Json? {
+fn obj_get_any(
+  obj : Map[String, @json.Json],
+  names : Array[String],
+) -> @json.Json? {
   for name in names {
     match obj.get(name) {
       Some(v) => return Some(v)
@@ -103,7 +112,10 @@ fn check_keys(
 }
 
 ///|
-fn decode_strictness(value : @json.Json, ctx : String) -> MatchStrictness raise RuleError {
+fn decode_strictness(
+  value : @json.Json,
+  ctx : String,
+) -> MatchStrictness raise RuleError {
   let name = expect_string(value, ctx)
   match MatchStrictness::from_name(name) {
     Some(s) => s
@@ -118,7 +130,9 @@ fn decode_pattern_spec(json : @json.Json) -> PatternSpec raise RuleError {
     Object(obj) => {
       check_keys(
         obj,
-        ["code", "context", "selector", "strictness", "expandoChar", "expando_char"],
+        [
+          "code", "context", "selector", "strictness", "expandoChar", "expando_char",
+        ],
         "pattern",
       )
       let code = match obj.get("code") {
@@ -137,18 +151,21 @@ fn decode_pattern_spec(json : @json.Json) -> PatternSpec raise RuleError {
         Some(v) => decode_strictness(v, "pattern.strictness")
         None => MatchStrictness::Smart
       }
-      let expando_char = match obj_get_any(obj, ["expandoChar", "expando_char"]) {
+      let expando_char = match
+        obj_get_any(obj, ["expandoChar", "expando_char"]) {
         Some(v) => {
           let s = expect_string(v, "pattern.expandoChar")
           let chars = s.to_array()
           if chars.length() != 1 {
-            raise schema_error("pattern.expandoChar: expected a single character")
+            raise schema_error(
+              "pattern.expandoChar: expected a single character",
+            )
           }
           Some(chars[0])
         }
         None => None
       }
-      { code, context, selector, strictness, expando_char }
+      { code, context, selector, strictness, expando_char, }
     }
     _ => raise schema_error("pattern: expected a string or an object")
   }
@@ -172,25 +189,34 @@ fn decode_stop_by(obj : Map[String, @json.Json]) -> StopBy raise RuleError {
 }
 
 ///|
-fn decode_relation(obj : Map[String, @json.Json]) -> RelationSpec raise RuleError {
+fn decode_relation(
+  obj : Map[String, @json.Json],
+) -> RelationSpec raise RuleError {
   let rule = decode_rule_object(obj)
   let stop_by = decode_stop_by(obj)
   let field = match obj.get("field") {
     Some(v) => Some(expect_string(v, "relation.field"))
     None => None
   }
-  { rule, stop_by, field }
+  { rule, stop_by, field, }
 }
 
 ///|
-fn decode_transform(json : @json.Json, ctx : String) -> TransformOp raise RuleError {
+fn decode_transform(
+  json : @json.Json,
+  ctx : String,
+) -> TransformOp raise RuleError {
   let obj = expect_object(json, ctx)
   unsupported_if_present(obj, ["convert"], "transform.convert")
   unsupported_if_present(obj, ["rewrite"], "transform.rewrite")
   if obj.contains("substring") {
     check_keys(obj, ["substring"], ctx)
     let sub = expect_object(obj["substring"], ctx + ".substring")
-    check_keys(sub, ["source", "startChar", "endChar", "start_char", "end_char"], ctx + ".substring")
+    check_keys(
+      sub,
+      ["source", "startChar", "endChar", "start_char", "end_char"],
+      ctx + ".substring",
+    )
     let source = match sub.get("source") {
       Some(v) => expect_string(v, ctx + ".substring.source")
       None => raise schema_error(ctx + ".substring: missing \"source\"")
@@ -207,7 +233,11 @@ fn decode_transform(json : @json.Json, ctx : String) -> TransformOp raise RuleEr
   } else if obj.contains("replace") {
     check_keys(obj, ["replace"], ctx)
     let rep = expect_object(obj["replace"], ctx + ".replace")
-    check_keys(rep, ["source", "regex", "by", "replaceAll", "replace_all"], ctx + ".replace")
+    check_keys(
+      rep,
+      ["source", "regex", "by", "replaceAll", "replace_all"],
+      ctx + ".replace",
+    )
     let source = match rep.get("source") {
       Some(v) => expect_string(v, ctx + ".replace.source")
       None => raise schema_error(ctx + ".replace: missing \"source\"")
@@ -236,15 +266,8 @@ fn decode_fixpoint(json : @json.Json) -> FixpointPolicy raise RuleError {
   check_keys(
     obj,
     [
-      "enabled",
-      "maxIterations",
-      "max_iterations",
-      "maxGrowthRatio",
-      "max_growth_ratio",
-      "enforceSyntaxGuard",
-      "enforce_syntax_guard",
-      "enableIncremental",
-      "enable_incremental",
+      "enabled", "maxIterations", "max_iterations", "maxGrowthRatio", "max_growth_ratio",
+      "enforceSyntaxGuard", "enforce_syntax_guard", "enableIncremental", "enable_incremental",
     ],
     "fixpoint",
   )
@@ -252,11 +275,13 @@ fn decode_fixpoint(json : @json.Json) -> FixpointPolicy raise RuleError {
     Some(v) => Some(expect_bool(v, "fixpoint.enabled"))
     None => None
   }
-  let max_iterations = match obj_get_any(obj, ["maxIterations", "max_iterations"]) {
+  let max_iterations = match
+    obj_get_any(obj, ["maxIterations", "max_iterations"]) {
     Some(v) => Some(expect_int(v, "fixpoint.maxIterations"))
     None => None
   }
-  let max_growth_ratio = match obj_get_any(obj, ["maxGrowthRatio", "max_growth_ratio"]) {
+  let max_growth_ratio = match
+    obj_get_any(obj, ["maxGrowthRatio", "max_growth_ratio"]) {
     Some(v) =>
       match v {
         Number(n, ..) => Some(n)
@@ -264,11 +289,13 @@ fn decode_fixpoint(json : @json.Json) -> FixpointPolicy raise RuleError {
       }
     None => None
   }
-  let enforce_syntax_guard = match obj_get_any(obj, ["enforceSyntaxGuard", "enforce_syntax_guard"]) {
+  let enforce_syntax_guard = match
+    obj_get_any(obj, ["enforceSyntaxGuard", "enforce_syntax_guard"]) {
     Some(v) => Some(expect_bool(v, "fixpoint.enforceSyntaxGuard"))
     None => None
   }
-  let enable_incremental = match obj_get_any(obj, ["enableIncremental", "enable_incremental"]) {
+  let enable_incremental = match
+    obj_get_any(obj, ["enableIncremental", "enable_incremental"]) {
     Some(v) => Some(expect_bool(v, "fixpoint.enableIncremental"))
     None => None
   }
@@ -286,7 +313,11 @@ fn decode_fix(json : @json.Json) -> String raise RuleError {
   match json {
     String(template) => template
     Object(obj) => {
-      unsupported_if_present(obj, ["expandStart", "expand_start"], "fix.expandStart")
+      unsupported_if_present(
+        obj,
+        ["expandStart", "expand_start"],
+        "fix.expandStart",
+      )
       unsupported_if_present(obj, ["expandEnd", "expand_end"], "fix.expandEnd")
       check_keys(obj, ["template"], "fix")
       match obj.get("template") {
@@ -299,25 +330,15 @@ fn decode_fix(json : @json.Json) -> String raise RuleError {
 }
 
 ///|
-fn decode_rule_object(obj : Map[String, @json.Json]) -> RuleNode raise RuleError {
+fn decode_rule_object(
+  obj : Map[String, @json.Json],
+) -> RuleNode raise RuleError {
   unsupported_if_present(obj, ["nthChild", "nth_child"], "nthChild")
   check_keys(
     obj,
     [
-      "pattern",
-      "kind",
-      "regex",
-      "inside",
-      "has",
-      "follows",
-      "precedes",
-      "all",
-      "any",
-      "not",
-      "matches",
-      "stopBy",
-      "stop_by",
-      "field",
+      "pattern", "kind", "regex", "inside", "has", "follows", "precedes", "all",
+      "any", "not", "matches", "stopBy", "stop_by", "field",
     ],
     "rule",
   )
@@ -417,20 +438,8 @@ pub fn RuleConfig::from_json(json : @json.Json) -> RuleConfig raise RuleError {
   check_keys(
     obj,
     [
-      "id",
-      "language",
-      "severity",
-      "message",
-      "note",
-      "url",
-      "files",
-      "ignores",
-      "utils",
-      "rule",
-      "constraints",
-      "transform",
-      "fix",
-      "fixpoint",
+      "id", "language", "severity", "message", "note", "url", "files", "ignores",
+      "utils", "rule", "constraints", "transform", "fix", "fixpoint",
     ],
     "rule config",
   )
@@ -549,8 +558,10 @@ pub fn parse_rule_json(text : StringView) -> RuleConfig raise RuleError {
 
 ///|
 fn pattern_spec_to_json(spec : PatternSpec) -> @json.Json {
-  if spec.context is None && spec.selector is None &&
-    spec.strictness is Smart && spec.expando_char is None {
+  if spec.context is None &&
+    spec.selector is None &&
+    spec.strictness is Smart &&
+    spec.expando_char is None {
     return @json.Json::string(spec.code)
   }
   let obj : Map[String, @json.Json] = Map([])

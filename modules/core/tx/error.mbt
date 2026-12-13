@@ -19,7 +19,9 @@ pub impl Show for TxError with fn output(self, logger) {
     StaleFileConflict(paths~) =>
       logger.write_string("stale file conflict: " + paths.join(", "))
     UnacknowledgedRejections(count~) =>
-      logger.write_string(count.to_string() + " unacknowledged rejected edit(s)")
+      logger.write_string(
+        count.to_string() + " unacknowledged rejected edit(s)",
+      )
     HashMismatchOnRollback(path~, expected~, actual~) =>
       logger.write_string(
         "hash mismatch on rollback for " +
@@ -29,8 +31,7 @@ pub impl Show for TxError with fn output(self, logger) {
         ", actual " +
         actual,
       )
-    SandboxViolation(path~) =>
-      logger.write_string("sandbox violation: " + path)
+    SandboxViolation(path~) => logger.write_string("sandbox violation: " + path)
     IoFailed(path~, detail~) =>
       logger.write_string("I/O failed for " + path + ": " + detail)
     InvalidCertificate(detail) =>

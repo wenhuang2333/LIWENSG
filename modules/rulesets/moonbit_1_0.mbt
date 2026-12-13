@@ -550,12 +550,12 @@ pub fn lookup_builtin_ruleset(name : String) -> Array[@rule.RuleConfig]? {
 
 ///|
 fn case(input : String, output : String) -> RuleCase {
-  { input, output: Some(output) }
+  { input, output: Some(output), }
 }
 
 ///|
 fn diag_case(input : String) -> RuleCase {
-  { input, output: None }
+  { input, output: None, }
 }
 
 ///|
@@ -567,167 +567,137 @@ pub fn builtin_moonbit_1_0_test_cases() -> Array[RuleTestCase] {
     {
       rule_id: "mbt-array-new-to-ctor",
       valid: [
-        "fn f() { let xs = Array(capacity=8) }\n",
-        "fn f() { let s = \"Array::new()\" }\n",
+        "fn f() { let xs = Array(capacity=8) }\n", "fn f() { let s = \"Array::new()\" }\n",
         "fn f() { let a = MyArray::new() }\n",
       ],
       invalid: [
         case(
-          "fn f() { let xs = Array::new() }\n",
-          "fn f() { let xs = Array() }\n",
+          "fn f() { let xs = Array::new() }\n", "fn f() { let xs = Array() }\n",
         ),
         case(
-          "fn f() { let xs = Array::new(capacity=64) }\n",
-          "fn f() { let xs = Array(capacity=64) }\n",
+          "fn f() { let xs = Array::new(capacity=64) }\n", "fn f() { let xs = Array(capacity=64) }\n",
         ),
       ],
     },
     {
       rule_id: "mbt-stringbuilder-new-to-ctor",
       valid: [
-        "fn f() { let s = StringBuilder(size_hint=8) }\n",
-        "fn f() { let b = CustomStringBuilder::new() }\n",
+        "fn f() { let s = StringBuilder(size_hint=8) }\n", "fn f() { let b = CustomStringBuilder::new() }\n",
         "fn f() { let s = \"StringBuilder::new()\" }\n",
       ],
       invalid: [
         case(
-          "fn f() { let s = StringBuilder::new() }\n",
-          "fn f() { let s = StringBuilder() }\n",
+          "fn f() { let s = StringBuilder::new() }\n", "fn f() { let s = StringBuilder() }\n",
         ),
         case(
-          "fn f() { let s = StringBuilder::new(size_hint=128) }\n",
-          "fn f() { let s = StringBuilder(size_hint=128) }\n",
+          "fn f() { let s = StringBuilder::new(size_hint=128) }\n", "fn f() { let s = StringBuilder(size_hint=128) }\n",
         ),
       ],
     },
     {
       rule_id: "mbt-not-fn-to-bang-atom",
       valid: [
-        "fn f(a, b) { let x = not(a == b) }\n",
-        "fn f(obj) { let x = obj.not(a) }\n",
+        "fn f(a, b) { let x = not(a == b) }\n", "fn f(obj) { let x = obj.not(a) }\n",
         "fn f() { let s = \"not(x)\" }\n",
       ],
       invalid: [
         case(
-          "fn f(ready) { let x = not(ready) }\n",
-          "fn f(ready) { let x = !ready }\n",
+          "fn f(ready) { let x = not(ready) }\n", "fn f(ready) { let x = !ready }\n",
         ),
         case(
-          "fn f(xs) { let x = not(xs.is_empty()) }\n",
-          "fn f(xs) { let x = !xs.is_empty() }\n",
+          "fn f(xs) { let x = not(xs.is_empty()) }\n", "fn f(xs) { let x = !xs.is_empty() }\n",
         ),
-        case(
-          "fn f(a) { let x = not(f(a)) }\n",
-          "fn f(a) { let x = !f(a) }\n",
-        ),
+        case("fn f(a) { let x = not(f(a)) }\n", "fn f(a) { let x = !f(a) }\n"),
       ],
     },
     {
       rule_id: "mbt-not-fn-to-bang-complex",
       valid: [
-        "fn f(ready) { let x = not(ready) }\n",
-        "fn f(a) { let x = not(f(a)) }\n",
+        "fn f(ready) { let x = not(ready) }\n", "fn f(a) { let x = not(f(a)) }\n",
         "fn f() { let s = \"not(a == b)\" }\n",
       ],
       invalid: [
         case(
-          "fn f(a, b) { let x = not(a == b) }\n",
-          "fn f(a, b) { let x = !(a == b) }\n",
+          "fn f(a, b) { let x = not(a == b) }\n", "fn f(a, b) { let x = !(a == b) }\n",
         ),
         case(
-          "fn f(a, b) { let x = not(a && b) }\n",
-          "fn f(a, b) { let x = !(a && b) }\n",
+          "fn f(a, b) { let x = not(a && b) }\n", "fn f(a, b) { let x = !(a && b) }\n",
         ),
       ],
     },
     {
       rule_id: "mbt-derive-show-to-debug",
       valid: [
-        "#derive(Eq, @debug.Debug)\nstruct A { x : Int }\n",
-        "fn f() { let s = \"#derive(Show)\" }\n",
+        "#derive(Eq, @debug.Debug)\nstruct A { x : Int }\n", "fn f() { let s = \"#derive(Show)\" }\n",
         "#derive(ShowEq)\nstruct A { x : Int }\n",
       ],
       invalid: [
         case(
-          "#derive(Show)\nstruct A { x : Int }\n",
-          "#derive(@debug.Debug)\nstruct A { x : Int }\n",
+          "#derive(Show)\nstruct A { x : Int }\n", "#derive(@debug.Debug)\nstruct A { x : Int }\n",
         ),
         case(
-          "#derive(Eq, Show, Hash)\nstruct B { y : String }\n",
-          "#derive(Eq, @debug.Debug, Hash)\nstruct B { y : String }\n",
+          "#derive(Eq, Show, Hash)\nstruct B { y : String }\n", "#derive(Eq, @debug.Debug, Hash)\nstruct B { y : String }\n",
         ),
         case(
-          "#derive(Eq, Show)\nstruct C { z : Bool }\n",
-          "#derive(Eq, @debug.Debug)\nstruct C { z : Bool }\n",
+          "#derive(Eq, Show)\nstruct C { z : Bool }\n", "#derive(Eq, @debug.Debug)\nstruct C { z : Bool }\n",
         ),
       ],
     },
     {
       rule_id: "mbt-pipeline-fn-to-arrow",
       valid: [
-        "fn f(x) { let y = x |> fn(v : Int) { v + 1 } }\n",
-        "fn f(x) { let y = x |> inc }\n",
+        "fn f(x) { let y = x |> fn(v : Int) { v + 1 } }\n", "fn f(x) { let y = x |> inc }\n",
       ],
       invalid: [
         case(
-          "fn f(x) { let y = x |> fn(v) { v + 1 } }\n",
-          "fn f(x) { let y = x |> v => { v + 1 } }\n",
+          "fn f(x) { let y = x |> fn(v) { v + 1 } }\n", "fn f(x) { let y = x |> v => { v + 1 } }\n",
         ),
       ],
     },
     {
       rule_id: "mbt-bigint-from-hex",
       valid: [
-        "fn f() { let n = BigInt::from_string(\"ff\", radix=16) }\n",
-        "fn f() { let s = \"BigInt::from_hex(x)\" }\n",
+        "fn f() { let n = BigInt::from_string(\"ff\", radix=16) }\n", "fn f() { let s = \"BigInt::from_hex(x)\" }\n",
       ],
       invalid: [
         case(
-          "fn f() { let n = BigInt::from_hex(\"deadbeef\") }\n",
-          "fn f() { let n = BigInt::from_string(\"deadbeef\", radix=16) }\n",
+          "fn f() { let n = BigInt::from_hex(\"deadbeef\") }\n", "fn f() { let n = BigInt::from_string(\"deadbeef\", radix=16) }\n",
         ),
       ],
     },
     {
       rule_id: "mbt-bigint-to-hex",
       valid: [
-        "fn f(n) { let s = n.to_string(radix=16) }\n",
-        "fn f() { let s = \"BigInt::to_hex(n)\" }\n",
+        "fn f(n) { let s = n.to_string(radix=16) }\n", "fn f() { let s = \"BigInt::to_hex(n)\" }\n",
       ],
       invalid: [
         case(
-          "fn f(n) { let s = BigInt::to_hex(n) }\n",
-          "fn f(n) { let s = n.to_string(radix=16) }\n",
+          "fn f(n) { let s = BigInt::to_hex(n) }\n", "fn f(n) { let s = n.to_string(radix=16) }\n",
         ),
         case(
-          "fn f(n) { let s = n.to_hex() }\n",
-          "fn f(n) { let s = n.to_string(radix=16) }\n",
+          "fn f(n) { let s = n.to_hex() }\n", "fn f(n) { let s = n.to_string(radix=16) }\n",
         ),
       ],
     },
     {
       rule_id: "mbt-sub-to-exact-view",
       valid: [
-        "fn f(a) { let s = a.exact_view(start=1, end=3) }\n",
-        "fn f(a) { let s = Array::sub(a, 0) }\n",
+        "fn f(a) { let s = a.exact_view(start=1, end=3) }\n", "fn f(a) { let s = Array::sub(a, 0) }\n",
         "fn f() { let s = \"a.sub(1)\" }\n",
       ],
       invalid: [
         case(
-          "fn f(a) { let s = a.sub(start=1, end=3) }\n",
-          "fn f(a) { let s = a.exact_view(start=1, end=3) }\n",
+          "fn f(a) { let s = a.sub(start=1, end=3) }\n", "fn f(a) { let s = a.exact_view(start=1, end=3) }\n",
         ),
         case(
-          "fn f(a) { let s = a.sub(1) }\n",
-          "fn f(a) { let s = a.exact_view(1) }\n",
+          "fn f(a) { let s = a.sub(1) }\n", "fn f(a) { let s = a.exact_view(1) }\n",
         ),
       ],
     },
     {
       rule_id: "mbt-buffer-logger-removed-audit",
       valid: [
-        "fn f(buf) { buf.write_string(\"no buffer origin\") }\n",
-        "fn f() { let b = @buffer.new(); b.write_bytes(b\"x\") }\n",
+        "fn f(buf) { buf.write_string(\"no buffer origin\") }\n", "fn f() { let b = @buffer.new(); b.write_bytes(b\"x\") }\n",
       ],
       invalid: [
         diag_case("fn f() { let b = @buffer.new(); b.write_string(\"hi\") }\n"),
@@ -737,8 +707,7 @@ pub fn builtin_moonbit_1_0_test_cases() -> Array[RuleTestCase] {
     {
       rule_id: "mbt-strconv-removed-audit",
       valid: [
-        "fn f() { let x = @string.parse_int(\"12\") }\n",
-        "fn f() { let x = @strconvx.parse_int(\"12\") }\n",
+        "fn f() { let x = @string.parse_int(\"12\") }\n", "fn f() { let x = @strconvx.parse_int(\"12\") }\n",
       ],
       invalid: [
         diag_case("fn f() { let x = @strconv.parse_int(\"12\") }\n"),
@@ -749,73 +718,59 @@ pub fn builtin_moonbit_1_0_test_cases() -> Array[RuleTestCase] {
     {
       rule_id: "mbt-no-unwrap-in-lib",
       valid: [
-        "test \"t\" { let x = maybe.unwrap() }\n",
-        "fn f(x) { let y = x.unwrap_or(0) }\n",
+        "test \"t\" { let x = maybe.unwrap() }\n", "fn f(x) { let y = x.unwrap_or(0) }\n",
       ],
-      invalid: [
-        diag_case("fn f(x) { let y = x.unwrap() }\n"),
-      ],
+      invalid: [diag_case("fn f(x) { let y = x.unwrap() }\n")],
     },
     {
       rule_id: "mbt-double-negation-simplify",
       valid: [
-        "fn f(flag) { let x = flag }\n",
-        "fn f(flag) { let x = !flag }\n",
-        "fn f(flag) { let x = not(flag) }\n",
+        "fn f(flag) { let x = flag }\n", "fn f(flag) { let x = !flag }\n", "fn f(flag) { let x = not(flag) }\n",
       ],
       invalid: [
+        case("fn f(flag) { let x = !!flag }\n", "fn f(flag) { let x = flag }\n"),
         case(
-          "fn f(flag) { let x = !!flag }\n",
-          "fn f(flag) { let x = flag }\n",
+          "fn f(flag) { let x = not(not(flag)) }\n", "fn f(flag) { let x = flag }\n",
         ),
         case(
-          "fn f(flag) { let x = not(not(flag)) }\n",
-          "fn f(flag) { let x = flag }\n",
+          "fn f(flag) { let x = !!!!flag }\n", "fn f(flag) { let x = flag }\n",
         ),
         case(
-          "fn f(flag) { let x = !!!!flag }\n",
-          "fn f(flag) { let x = flag }\n",
-        ),
-        case(
-          "fn f(flag) { let x = not(not(not(not(flag)))) }\n",
-          "fn f(flag) { let x = flag }\n",
+          "fn f(flag) { let x = not(not(not(not(flag)))) }\n", "fn f(flag) { let x = flag }\n",
         ),
       ],
     },
     {
       rule_id: "mbt-len-zero-to-is-empty",
       valid: [
-        "fn f(xs) { let b = xs.is_empty() }\n",
-        "fn f(xs) { let b = xs.length() > 0 }\n",
+        "fn f(xs) { let b = xs.is_empty() }\n", "fn f(xs) { let b = xs.length() > 0 }\n",
         "fn f(xs) { let b = xs.length() == 1 }\n",
       ],
       invalid: [
         case(
-          "fn f(xs) { if xs.length() == 0 { () } }\n",
-          "fn f(xs) { if xs.is_empty() { () } }\n",
+          "fn f(xs) { if xs.length() == 0 { () } }\n", "fn f(xs) { if xs.is_empty() { () } }\n",
         ),
         case(
-          "fn f(xs) { if 0 == xs.length() { () } }\n",
-          "fn f(xs) { if xs.is_empty() { () } }\n",
+          "fn f(xs) { if 0 == xs.length() { () } }\n", "fn f(xs) { if xs.is_empty() { () } }\n",
         ),
       ],
     },
     {
       rule_id: "mbt-map-contains-then-get",
       valid: [
-        "fn f(m, k, k2) { if m.contains(k) { use(m.get(k2)) } }\n",
-        "fn f(m, k) { if m.get(k) { () } }\n",
+        "fn f(m, k, k2) { if m.contains(k) { use(m.get(k2)) } }\n", "fn f(m, k) { if m.get(k) { () } }\n",
       ],
       invalid: [
         diag_case("fn f(m, k) { if m.contains(k) { use(m.get(k)) } }\n"),
-        diag_case("fn f(m, k) { if m.contains(k) { let v = m.get(k); use(v) } }\n"),
+        diag_case(
+          "fn f(m, k) { if m.contains(k) { let v = m.get(k); use(v) } }\n",
+        ),
       ],
     },
     {
       rule_id: "mbt-loop-string-concat",
       valid: [
-        "fn f(a, b) { let c = a + b }\n",
-        "fn f() { for i in 0..<3 { let x = i + 1 } }\n",
+        "fn f(a, b) { let c = a + b }\n", "fn f() { for i in 0..<3 { let x = i + 1 } }\n",
         "fn f() { let s = \"a\" + \"b\" }\n",
       ],
       invalid: [
@@ -830,9 +785,7 @@ pub fn builtin_moonbit_1_0_test_cases() -> Array[RuleTestCase] {
     {
       rule_id: "mbt-redundant-self-comparison",
       valid: [
-        "fn f(a, b) { if a == b { () } }\n",
-        "fn f() { if 0 == 0 { () } }\n",
-        "fn f() { if \"x\" == \"x\" { () } }\n",
+        "fn f(a, b) { if a == b { () } }\n", "fn f() { if 0 == 0 { () } }\n", "fn f() { if \"x\" == \"x\" { () } }\n",
         "fn f(a, b) { if a != b { () } }\n",
       ],
       invalid: [

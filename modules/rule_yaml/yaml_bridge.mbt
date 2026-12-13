@@ -11,8 +11,10 @@ pub(all) suberror YamlRuleError {
 pub impl Show for YamlRuleError with fn output(self, logger) {
   match self {
     YamlParseError(detail) => logger.write_string("yaml parse error: " + detail)
-    YamlShapeError(detail) => logger.write_string("yaml rule document error: " + detail)
-    RuleSchemaError(detail) => logger.write_string("rule schema error: " + detail)
+    YamlShapeError(detail) =>
+      logger.write_string("yaml rule document error: " + detail)
+    RuleSchemaError(detail) =>
+      logger.write_string("rule schema error: " + detail)
   }
 }
 
@@ -36,7 +38,8 @@ fn key_to_string(key : @yaml.Yaml, path : String) -> String raise YamlRuleError 
     @yaml.Yaml::String(s) => s
     @yaml.Yaml::Int(i) => i.to_string()
     @yaml.Yaml::Bool(b) => b.to_string()
-    @yaml.Yaml::Null => raise YamlShapeError(path + ": null mapping keys are not supported")
+    @yaml.Yaml::Null =>
+      raise YamlShapeError(path + ": null mapping keys are not supported")
     _ => raise YamlShapeError(path + ": mapping keys must be scalars")
   }
 }
@@ -50,7 +53,10 @@ pub fn yaml_to_json(value : @yaml.Yaml) -> @json.Json raise YamlRuleError {
 }
 
 ///|
-fn yaml_to_json_at(value : @yaml.Yaml, path : String) -> @json.Json raise YamlRuleError {
+fn yaml_to_json_at(
+  value : @yaml.Yaml,
+  path : String,
+) -> @json.Json raise YamlRuleError {
   match value {
     @yaml.Yaml::Null => @json.Json::null()
     @yaml.Yaml::Bool(b) => @json.Json::boolean(b)
@@ -145,7 +151,9 @@ pub fn parse_rule_yaml(text : String) -> @rule.RuleConfig raise YamlRuleError {
 ///|
 /// Parse a multi-document YAML stream (`---` separated). Null-only documents
 /// (for example a file containing just comments) are ignored.
-pub fn parse_rules_yaml(text : String) -> Array[@rule.RuleConfig] raise YamlRuleError {
+pub fn parse_rules_yaml(
+  text : String,
+) -> Array[@rule.RuleConfig] raise YamlRuleError {
   let docs = parse_documents(text)
   let out : Array[@rule.RuleConfig] = []
   let mut index = 0

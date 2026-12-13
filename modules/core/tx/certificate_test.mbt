@@ -77,30 +77,23 @@ test "certificate JSON roundtrip preserves every field" {
   assert_eq(entry.rejected_edits[0].span.start, 12)
   assert_eq(entry.rejected_edits[0].span.end, 20)
   assert_eq(entry.rejected_edits[0].reason, "[E0004] no method sub on Int")
-  assert_eq(entry.reverse_hunks.length(), cert.entries[0].reverse_hunks.length())
+  assert_eq(
+    entry.reverse_hunks.length(),
+    cert.entries[0].reverse_hunks.length(),
+  )
   assert_eq(entry.unified_diff, "--- a/src/main.mbt\n+++ b/src/main.mbt\n")
 }
 
 ///|
 test "certificate JSON exposes required schema keys" {
   let text = @tx.PatchCertificate::to_json_string(sample_certificate())
-  for key in [
-    "\"schema_version\"",
-    "\"tx_id\"",
-    "\"created_at_unix\"",
-    "\"engine_version\"",
-    "\"workspace_root\"",
-    "\"rule_ids\"",
-    "\"tier1_syntax_guard\"",
-    "\"tier2_type_oracle\"",
-    "\"tier2_verified\"",
-    "\"tier2_checks_used\"",
-    "\"entries\"",
-    "\"before_hash\"",
-    "\"after_hash\"",
-    "\"reverse_hunks\"",
-    "\"unified_diff\"",
-  ] {
+  for
+    key in [
+      "\"schema_version\"", "\"tx_id\"", "\"created_at_unix\"", "\"engine_version\"",
+      "\"workspace_root\"", "\"rule_ids\"", "\"tier1_syntax_guard\"", "\"tier2_type_oracle\"",
+      "\"tier2_verified\"", "\"tier2_checks_used\"", "\"entries\"", "\"before_hash\"",
+      "\"after_hash\"", "\"reverse_hunks\"", "\"unified_diff\"",
+    ] {
     assert_true(text.contains(key))
   }
 }
@@ -131,11 +124,12 @@ test "prepared tx exposes staged bytes and expected hashes" {
 
 ///|
 test "reject tier names roundtrip" {
-  for tier in [
-    @tx.RejectTier::Tier1Syntax,
-    @tx.RejectTier::Tier2Type,
-    @tx.RejectTier::BudgetExceeded,
-  ] {
+  for
+    tier in [
+      @tx.RejectTier::Tier1Syntax,
+      @tx.RejectTier::Tier2Type,
+      @tx.RejectTier::BudgetExceeded,
+    ] {
     assert_eq(@tx.RejectTier::from_name(tier.name()), tier)
   }
 }

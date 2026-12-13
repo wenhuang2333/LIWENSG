@@ -107,7 +107,10 @@ pub fn CstTree::text_of_span(self : CstTree, span : ByteSpan) -> String {
 
 ///|
 /// Dense inverted index: all pre-order node ids whose kind is `kind_id`.
-pub fn CstTree::nodes_of_kind(self : CstTree, kind_id : Int32) -> ArrayView[Int32] {
+pub fn CstTree::nodes_of_kind(
+  self : CstTree,
+  kind_id : Int32,
+) -> ArrayView[Int32] {
   let idx = kind_id.to_int()
   if idx < 0 || idx >= self.nodes_by_kind.length() {
     return []
@@ -116,7 +119,10 @@ pub fn CstTree::nodes_of_kind(self : CstTree, kind_id : Int32) -> ArrayView[Int3
 }
 
 ///|
-pub fn CstTree::nodes_of_kind_name(self : CstTree, name : String) -> Array[Int32] {
+pub fn CstTree::nodes_of_kind_name(
+  self : CstTree,
+  name : String,
+) -> Array[Int32] {
   match self.kinds.id_of(name) {
     Some(id) => self.nodes_by_kind[id.to_int()].copy()
     None => Array()
@@ -138,7 +144,11 @@ pub fn CstTree::line_index(self : CstTree) -> LineIndex {
 
 ///|
 /// True when `ancestor` strictly contains `descendant` in the Euler interval.
-pub fn CstTree::is_ancestor(self : CstTree, ancestor : Int32, descendant : Int32) -> Bool {
+pub fn CstTree::is_ancestor(
+  self : CstTree,
+  ancestor : Int32,
+  descendant : Int32,
+) -> Bool {
   if ancestor == descendant {
     return false
   }

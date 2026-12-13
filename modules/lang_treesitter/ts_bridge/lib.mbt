@@ -1,4 +1,4 @@
 ///|
-pub fn probe() -> Int {
+pub fn probe() -> Int32 {
   2
 }

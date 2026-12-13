@@ -18,8 +18,10 @@
 
 ///|
 fn cli_temp_root(tag : String) -> String {
-  let dir =
-    "/tmp/liwensg_cli_" + tag + "_" + @liwensg_native.now_nanos().to_string()
+  let dir = "/tmp/liwensg_cli_" +
+    tag +
+    "_" +
+    @liwensg_native.now_nanos().to_string()
   @liwensg_native.ensure_dir(dir) catch {
     _ => abort("cannot create temp root " + dir)
   }
@@ -104,7 +106,9 @@ fn cli_parse(text : String) -> @json.Json {
 ///|
 fn cli_moonbit_repo(tag : String) -> String {
   let root = cli_temp_root(tag)
-  cli_write(root, "moon.mod", "name = \"example/liwen-cli\"\nversion = \"0.1.0\"\n")
+  cli_write(
+    root, "moon.mod", "name = \"example/liwen-cli\"\nversion = \"0.1.0\"\n",
+  )
   cli_write(root, "moon.pkg", "")
   root
 }
@@ -112,10 +116,7 @@ fn cli_moonbit_repo(tag : String) -> String {
 ///|
 test "dump: renders kind, field, span, flags and subtree_end" {
   let cwd = cli_temp_root("dump")
-  let result = run_cli(
-    ["dump", "-l", "moonbit", "fn main { let x = 1 }"],
-    cwd,
-  )
+  let result = run_cli(["dump", "-l", "moonbit", "fn main { let x = 1 }"], cwd)
   assert_eq(result.code, 0)
   assert_true(result.stdout.contains("source_file [0..21)"))
   assert_true(result.stdout.contains("fn_decl"))
@@ -137,9 +138,7 @@ test "scan: pretty/json/sarif output and error-severity exit code" {
   let root = cli_temp_root("scan")
   cli_write(root, "a.mbt", "fn f() { let xs = Array::new() }\n")
   cli_write(
-    root,
-    "b.mbt",
-    "fn g() {\n  let n = BigInt::from_hex(\"deadbeef\")\n  ignore(n)\n}\n",
+    root, "b.mbt", "fn g() {\n  let n = BigInt::from_hex(\"deadbeef\")\n  ignore(n)\n}\n",
   )
   let json_out = run_cli(
     ["scan", "--rules", "builtin:moonbit-1.0", "--format", "json", "."],
@@ -166,10 +165,7 @@ test "scan: pretty/json/sarif output and error-severity exit code" {
   }
   assert_true(saw_array)
   assert_true(saw_bigint)
-  let pretty = run_cli(
-    ["scan", "--rules", "builtin:moonbit-1.0", "."],
-    root,
-  )
+  let pretty = run_cli(["scan", "--rules", "builtin:moonbit-1.0", "."], root)
   assert_eq(pretty.code, 1)
   assert_true(pretty.stdout.contains("mbt-array-new-to-ctor"))
   assert_true(pretty.stdout.contains("scanned 2 file(s)"))
@@ -227,14 +223,17 @@ test "scan: SARIF 2.1.0 document structure, regions and fixes" {
   let invocations = cli_jarray(cli_jget(run, "invocations"))
   assert_true(cli_jbool(cli_jget(invocations[0], "executionSuccessful")))
   assert_true(
-    cli_jget(invocations[0], "toolExecutionNotifications") is @json.Json::Array(_),
+    cli_jget(invocations[0], "toolExecutionNotifications")
+    is @json.Json::Array(_),
   )
 }
 
 ///|
 test "rewrite: dry run exits 0, --check exits 1 and leaves the file untouched" {
   let root = cli_moonbit_repo("rewrite_dry")
-  cli_write(root, "main.mbt", "fn main {\n  let xs = Array::new()\n  ignore(xs)\n}\n")
+  cli_write(
+    root, "main.mbt", "fn main {\n  let xs = Array::new()\n  ignore(xs)\n}\n",
+  )
   let preview = run_cli(
     ["rewrite", "--rules", "builtin:moonbit-1.0", "--format", "diff", "."],
     root,
@@ -242,13 +241,19 @@ test "rewrite: dry run exits 0, --check exits 1 and leaves the file untouched" {
   assert_eq(preview.code, 0)
   assert_true(preview.stdout.contains("-  let xs = Array::new()"))
   assert_true(preview.stdout.contains("+  let xs = Array()"))
-  assert_eq(cli_read(root, "main.mbt"), "fn main {\n  let xs = Array::new()\n  ignore(xs)\n}\n")
+  assert_eq(
+    cli_read(root, "main.mbt"),
+    "fn main {\n  let xs = Array::new()\n  ignore(xs)\n}\n",
+  )
   let check = run_cli(
     ["rewrite", "--rules", "builtin:moonbit-1.0", "--check", "."],
     root,
   )
   assert_eq(check.code, 1)
-  assert_true(check.stdout.contains("mbt-array-new-to-ctor") || check.stdout.contains("tx "))
+  assert_true(
+    check.stdout.contains("mbt-array-new-to-ctor") ||
+    check.stdout.contains("tx "),
+  )
 }
 
 ///|
@@ -257,8 +262,8 @@ test "rewrite: syntax-guard rejection exits 3 and keeps the file" {
   cli_write(root, "a.mbt", "fn f(xs) { let b = xs.length() == 0 }\n")
   let result = run_cli(
     [
-      "rewrite", "-l", "moonbit", "-p", "$XS.length() == 0", "-r", "BROKEN((",
-      "--dry-run", ".",
+      "rewrite", "-l", "moonbit", "-p", "$XS.length() == 0", "-r", "BROKEN((", "--dry-run",
+      ".",
     ],
     root,
   )
@@ -274,13 +279,16 @@ test "rewrite: type-guard + fix commits, then rollback restores and verifies" {
   cli_write(root, "main.mbt", original)
   let fixed = run_cli(
     [
-      "rewrite", "--rules", "builtin:moonbit-1.0", "--type-guard", "--fix",
-      "--format", "json", ".",
+      "rewrite", "--rules", "builtin:moonbit-1.0", "--type-guard", "--fix", "--format",
+      "json", ".",
     ],
     root,
   )
   assert_eq(fixed.code, 0)
-  assert_eq(cli_read(root, "main.mbt"), "fn main {\n  let xs = Array()\n  ignore(xs)\n}\n")
+  assert_eq(
+    cli_read(root, "main.mbt"),
+    "fn main {\n  let xs = Array()\n  ignore(xs)\n}\n",
+  )
   let doc = cli_parse(fixed.stdout)
   assert_true(cli_jbool(cli_jget(doc, "committed")))
   let cert_path = cli_jstring(cli_jget(doc, "cert_path"))
@@ -297,14 +305,20 @@ test "rewrite: type-guard + fix commits, then rollback restores and verifies" {
 ///|
 test "rollback: stale hash exits 3 and missing transaction exits 2" {
   let root = cli_moonbit_repo("rollback")
-  cli_write(root, "main.mbt", "fn main {\n  let xs = Array::new()\n  ignore(xs)\n}\n")
+  cli_write(
+    root, "main.mbt", "fn main {\n  let xs = Array::new()\n  ignore(xs)\n}\n",
+  )
   let fixed = run_cli(
-    ["rewrite", "--rules", "builtin:moonbit-1.0", "--fix", "--format", "json", "."],
+    [
+      "rewrite", "--rules", "builtin:moonbit-1.0", "--fix", "--format", "json", ".",
+    ],
     root,
   )
   assert_eq(fixed.code, 0)
   let cert_path = cli_jstring(cli_jget(cli_parse(fixed.stdout), "cert_path"))
-  cli_write(root, "main.mbt", "fn main {\n  let xs = Array()\n  ignore(xs)\n}\n// drift\n")
+  cli_write(
+    root, "main.mbt", "fn main {\n  let xs = Array()\n  ignore(xs)\n}\n// drift\n",
+  )
   let stale = run_cli(["rollback", cert_path], root)
   assert_eq(stale.code, 3)
   assert_true(stale.stderr.contains("hash mismatch"))

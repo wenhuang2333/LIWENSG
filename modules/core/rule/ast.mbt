@@ -97,15 +97,21 @@ pub fn PatternSpec::new(
   code : String,
   context? : String,
   selector? : String,
-  strictness? : MatchStrictness = MatchStrictness::Smart,
+  strictness~ : MatchStrictness = MatchStrictness::Smart,
   expando_char? : Char,
 ) -> PatternSpec {
-  { code, context, selector, strictness, expando_char }
+  { code, context, selector, strictness, expando_char, }
 }
 
 ///|
 pub fn PatternSpec::simple(code : String) -> PatternSpec {
-  { code, context: None, selector: None, strictness: Smart, expando_char: None }
+  {
+    code,
+    context: None,
+    selector: None,
+    strictness: Smart,
+    expando_char: None,
+  }
 }
 
 ///|
@@ -175,23 +181,32 @@ pub fn RuleNode::not(node : RuleNode) -> RuleNode {
 }
 
 ///|
-pub fn RuleNode::inside(node : RuleNode, stop_by? : StopBy = Neighbor) -> RuleNode {
-  Inside({ rule: node, stop_by, field: None })
+pub fn RuleNode::inside(
+  node : RuleNode,
+  stop_by~ : StopBy = Neighbor,
+) -> RuleNode {
+  Inside({ rule: node, stop_by, field: None, })
 }
 
 ///|
-pub fn RuleNode::has(node : RuleNode, stop_by? : StopBy = Neighbor) -> RuleNode {
-  Has({ rule: node, stop_by, field: None })
+pub fn RuleNode::has(node : RuleNode, stop_by~ : StopBy = Neighbor) -> RuleNode {
+  Has({ rule: node, stop_by, field: None, })
 }
 
 ///|
-pub fn RuleNode::follows(node : RuleNode, stop_by? : StopBy = Neighbor) -> RuleNode {
-  Follows({ rule: node, stop_by, field: None })
+pub fn RuleNode::follows(
+  node : RuleNode,
+  stop_by~ : StopBy = Neighbor,
+) -> RuleNode {
+  Follows({ rule: node, stop_by, field: None, })
 }
 
 ///|
-pub fn RuleNode::precedes(node : RuleNode, stop_by? : StopBy = Neighbor) -> RuleNode {
-  Precedes({ rule: node, stop_by, field: None })
+pub fn RuleNode::precedes(
+  node : RuleNode,
+  stop_by~ : StopBy = Neighbor,
+) -> RuleNode {
+  Precedes({ rule: node, stop_by, field: None, })
 }
 
 ///|
@@ -201,12 +216,7 @@ pub(all) enum TransformOp {
   /// Substring by UTF-8 character index (negative counts from the end).
   Substring(source~ : String, start_char~ : Int32?, end_char~ : Int32?)
   /// Regex replacement using `@string.Regex` (supports `$1` / `$name`).
-  Replace(
-    source~ : String,
-    regex~ : String,
-    by~ : String,
-    replace_all~ : Bool
-  )
+  Replace(source~ : String, regex~ : String, by~ : String, replace_all~ : Bool)
 }
 
 ///|
@@ -251,7 +261,11 @@ pub(all) struct RuleConfig {
 }
 
 ///|
-pub fn RuleConfig::new(id : String, language : @cst.LangId, rule : RuleNode) -> RuleConfig {
+pub fn RuleConfig::new(
+  id : String,
+  language : @cst.LangId,
+  rule : RuleNode,
+) -> RuleConfig {
   {
     id,
     language,
@@ -284,7 +298,8 @@ pub(all) suberror RuleError {
 ///|
 pub impl Show for RuleError with fn output(self, logger) {
   match self {
-    InvalidRuleSchema(detail) => logger.write_string("invalid rule schema: " + detail)
+    InvalidRuleSchema(detail) =>
+      logger.write_string("invalid rule schema: " + detail)
     UnknownUtilRule(name) => logger.write_string("unknown util rule: " + name)
     CyclicUtilDependency(path) =>
       logger.write_string("cyclic util dependency: " + path.join(" -> "))

@@ -29,7 +29,7 @@ const PROCESS_RECORD_SEP : Char = '\u{1e}'
 const PROCESS_UNIT_SEP : Char = '\u{1f}'
 
 ///|
-const PROCESS_HEADER_BYTES : Int = 12
+const PROCESS_HEADER_BYTES : Int32 = 12
 
 ///|
 pub struct ProcessOutput {
@@ -40,7 +40,7 @@ pub struct ProcessOutput {
 }
 
 ///|
-fn read_i32_le(bytes : BytesView, offset : Int) -> Int32 {
+fn read_i32_le(bytes : BytesView, offset : Int32) -> Int32 {
   let b0 = bytes[offset].to_int()
   let b1 = bytes[offset + 1].to_int()
   let b2 = bytes[offset + 2].to_int()
@@ -73,7 +73,7 @@ fn build_process_spec(
 ///|
 fn decode_process_result(raw : Bytes) -> ProcessOutput {
   if raw.length() < PROCESS_HEADER_BYTES {
-    return { exit_code: -1, stdout: "", stderr: "", timed_out: false }
+    return { exit_code: -1, stdout: "", stderr: "", timed_out: false, }
   }
   let code = read_i32_le(raw[:], 0)
   let out_len = read_i32_le(raw[:], 4)
@@ -93,7 +93,7 @@ fn decode_process_result(raw : Bytes) -> ProcessOutput {
   }
   let stdout = @utf8.decode_lossy(raw[out_start:out_end])
   let stderr = @utf8.decode_lossy(raw[err_start:err_end])
-  { exit_code: code, stdout, stderr, timed_out: code == -2 }
+  { exit_code: code, stdout, stderr, timed_out: code == -2, }
 }
 
 ///|
@@ -146,7 +146,7 @@ pub fn MoonCheckOracle::new(config? : OracleConfig) -> MoonCheckOracle {
     Some(value) => value
     None => OracleConfig::default()
   }
-  { config: cfg, checks: Ref(0) }
+  { config: cfg, checks: Ref(0), }
 }
 
 ///|
@@ -216,7 +216,7 @@ fn trim_ascii(text : String) -> String {
 }
 
 ///|
-fn join_from(parts : Array[String], start : Int, sep : String) -> String {
+fn join_from(parts : Array[String], start : Int32, sep : String) -> String {
   let buf = StringBuilder()
   for i = start; i < parts.length(); i = i + 1 {
     if i > start {
@@ -249,9 +249,7 @@ fn parse_json_diagnostics(
   root : String,
   staged_abs : Map[String, String],
 ) -> Array[@tx.SemanticDiagnostic]? {
-  let json = @json.parse(text) catch {
-    _ => return None
-  }
+  let json = @json.parse(text) catch { _ => return None }
   let object = match json {
     @json.Json::Object(map) => map
     _ => return None
@@ -295,11 +293,8 @@ fn parse_json_diagnostics(
       Some(@json.Json::Number(value, ..)) => {
         let digits = value.to_int().to_string()
         Some(
-          (if severity == @tx.OracleSeverity::Warning {
-            "W"
-          } else {
-            "E"
-          }) + digits,
+          (if severity == @tx.OracleSeverity::Warning { "W" } else { "E" }) +
+          digits,
         )
       }
       _ => None
@@ -341,7 +336,11 @@ fn parse_text_diagnostics(
     if parse_uint(parts[1]) == 0 {
       continue
     }
-    let location = trim_ascii(parts[1]) + ":" + trim_ascii(parts[2]) + ":" + trim_ascii(parts[3])
+    let location = trim_ascii(parts[1]) +
+      ":" +
+      trim_ascii(parts[2]) +
+      ":" +
+      trim_ascii(parts[3])
     let (start_line, start_col, end_line, end_col) = parse_loc(location)
     let mut severity = @tx.OracleSeverity::Error
     if line.contains("Warning") || line.contains("warning") {
@@ -400,7 +399,7 @@ fn apply_staged_snapshot(
     } else {
       None
     }
-    backups.push({ abs, original })
+    backups.push({ abs, original, })
     atomic_write_file(abs, bytes, "oracle-" + now_nanos().to_string()) catch {
       err => raise @tx.OracleError::ExecutionFailed(Show::to_string(err))
     }
@@ -474,17 +473,13 @@ pub impl @tx.SemanticOracle for MoonCheckOracle with fn check(
   let build_existed = file_exists(path_join(root, "_build"))
   let target_existed = file_exists(path_join(root, "target"))
   let mooncakes_existed = file_exists(path_join(root, ".mooncakes"))
-  defer {
-    if self.config.clean_build_artifacts {
-      remove_if_created(root, "_build", build_existed)
-      remove_if_created(root, "target", target_existed)
-      remove_if_created(root, ".mooncakes", mooncakes_existed)
-    }
-  }
+  defer (if self.config.clean_build_artifacts {
+    remove_if_created(root, "_build", build_existed)
+    remove_if_created(root, "target", target_existed)
+    remove_if_created(root, ".mooncakes", mooncakes_existed)
+  })
   let backups = apply_staged_snapshot(root, staged_files)
-  defer {
-    restore_staged_snapshot(backups)
-  }
+  defer restore_staged_snapshot(backups)
   let staged_abs = build_staged_abs_map(root, staged_files)
   let argv : Array[String] = Array()
   argv.push(self.config.moon_program)

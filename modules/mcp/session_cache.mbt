@@ -24,7 +24,7 @@
 pub const SESSION_TTL_SEC : Int64 = 900
 
 ///|
-pub const SESSION_MAX_DRAFTS : Int = 16
+pub const SESSION_MAX_DRAFTS : Int32 = 16
 
 ///|
 pub(all) struct SessionDraft {
@@ -41,11 +41,11 @@ pub struct SessionCache {
 
 ///|
 pub fn SessionCache::new() -> SessionCache {
-  { drafts: Map([]) }
+  { drafts: Map([]), }
 }
 
 ///|
-pub fn SessionCache::length(self : SessionCache) -> Int {
+pub fn SessionCache::length(self : SessionCache) -> Int32 {
   self.drafts.length().to_int()
 }
 

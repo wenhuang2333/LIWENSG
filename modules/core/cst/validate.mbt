@@ -7,7 +7,7 @@ pub(all) suberror CstInvariantError {
 
 ///|
 /// True when `pos` lies on a UTF-8 code point boundary.
-fn is_utf8_boundary(bytes : BytesView, pos : Int) -> Bool {
+fn is_utf8_boundary(bytes : BytesView, pos : Int32) -> Bool {
   if pos < 0 || pos >= bytes.length() {
     return true
   }
@@ -35,11 +35,14 @@ fn recompute_hashes(tree : CstTree) -> FixedArray[UInt64] {
     let kind_u = node.kind_id.to_int().to_uint64()
     let hash = if terms.is_empty() {
       @hash.avalanche64(
-        @hash.xxh64(tree.source_slice(node.span()), seed=0UL) ^ @hash.rotl64(kind_u, 17),
+        @hash.xxh64(tree.source_slice(node.span()), seed=0UL) ^
+        @hash.rotl64(kind_u, 17),
       )
     } else {
       let m_u = terms.length().to_uint64()
-      let mut acc = @hash.avalanche64((kind_u * @hash.PRIME64_1) ^ (m_u * @hash.PRIME64_2))
+      let mut acc = @hash.avalanche64(
+        (kind_u * @hash.PRIME64_1) ^ (m_u * @hash.PRIME64_2),
+      )
       for term in terms {
         acc = @hash.avalanche64(acc ^ term)
       }
@@ -75,10 +78,20 @@ pub fn validate_cst_invariants(tree : CstTree) -> Unit raise CstInvariantError {
     let node = tree.node(id)
     // --- basic metadata ranges ---
     if node.kind_id < 0 || node.kind_id >= tree.kind_count() {
-      fail("node #" + i.to_string() + " has invalid kind_id " + node.kind_id.to_string())
+      fail(
+        "node #" +
+        i.to_string() +
+        " has invalid kind_id " +
+        node.kind_id.to_string(),
+      )
     }
     if node.field_id < 0 || node.field_id >= tree.fields.length() {
-      fail("node #" + i.to_string() + " has invalid field_id " + node.field_id.to_string())
+      fail(
+        "node #" +
+        i.to_string() +
+        " has invalid field_id " +
+        node.field_id.to_string(),
+      )
     }
     // --- invariant 2: span bounds and UTF-8 boundaries ---
     if node.start < 0 || node.end < node.start || node.end > src_len {
@@ -114,7 +127,9 @@ pub fn validate_cst_invariants(tree : CstTree) -> Unit raise CstInvariantError {
     } else {
       let first = node.first_child
       if first != id + 1 {
-        fail("node #" + i.to_string() + " first_child is not pre-order successor")
+        fail(
+          "node #" + i.to_string() + " first_child is not pre-order successor",
+        )
       }
       let mut child = first
       let mut expected = id + 1
@@ -125,7 +140,13 @@ pub fn validate_cst_invariants(tree : CstTree) -> Unit raise CstInvariantError {
         }
         let c = tree.node(child)
         if c.parent != id {
-          fail("node #" + i.to_string() + " child #" + child.to_string() + " has wrong parent")
+          fail(
+            "node #" +
+            i.to_string() +
+            " child #" +
+            child.to_string() +
+            " has wrong parent",
+          )
         }
         // --- invariant 3: sibling coherence ---
         if first_child {
@@ -138,7 +159,11 @@ pub fn validate_cst_invariants(tree : CstTree) -> Unit raise CstInvariantError {
         if prev_child != NO_NODE {
           let p = tree.node(prev_child)
           if p.next_sibling != child {
-            fail("node #" + prev_child.to_string() + " has a broken next_sibling link")
+            fail(
+              "node #" +
+              prev_child.to_string() +
+              " has a broken next_sibling link",
+            )
           }
         }
         // --- invariant 2: child span monotonicity ---
@@ -159,7 +184,11 @@ pub fn validate_cst_invariants(tree : CstTree) -> Unit raise CstInvariantError {
         first_child = false
       }
       if expected != node.subtree_end.to_int() {
-        fail("node #" + i.to_string() + " subtree does not end after its last child")
+        fail(
+          "node #" +
+          i.to_string() +
+          " subtree does not end after its last child",
+        )
       }
       if prev_end > node.end {
         fail("node #" + i.to_string() + " last child ends after the parent")

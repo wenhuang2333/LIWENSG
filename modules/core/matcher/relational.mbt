@@ -153,10 +153,9 @@ fn[F : @cst.FrontendAdapter] compile_relation(
   let stop_by = match spec.stop_by {
     @rule.Neighbor => CNeighbor
     @rule.End => CEnd
-    @rule.Until(boundary) =>
-      CUntil(compile_node(fe, state, boundary))
+    @rule.Until(boundary) => CUntil(compile_node(fe, state, boundary))
   }
-  { rule, stop_by, field: spec.field }
+  { rule, stop_by, field: spec.field, }
 }
 
 ///|
@@ -191,14 +190,18 @@ fn compiled_root_kinds(
     CAll(nodes) => {
       let mut result = @rule.RootKindSet::Universe
       for child in nodes {
-        result = result.intersection(compiled_root_kinds(child, patterns, utils, visiting))
+        result = result.intersection(
+          compiled_root_kinds(child, patterns, utils, visiting),
+        )
       }
       result
     }
     CAny(nodes) => {
       let mut result = @rule.RootKindSet::Exact([])
       for child in nodes {
-        result = result.union(compiled_root_kinds(child, patterns, utils, visiting))
+        result = result.union(
+          compiled_root_kinds(child, patterns, utils, visiting),
+        )
       }
       result
     }
@@ -217,7 +220,13 @@ fn collect_required_kinds(
   // Returns true when pruning is impossible for some `Has`.
   match node {
     CHas(rel) => {
-      let mut unbounded = collect_required_kinds(rel.rule, patterns, utils, visiting, out)
+      let mut unbounded = collect_required_kinds(
+        rel.rule,
+        patterns,
+        utils,
+        visiting,
+        out,
+      )
       match rel.stop_by {
         CUntil(boundary) =>
           if collect_required_kinds(boundary, patterns, utils, visiting, out) {
@@ -257,7 +266,9 @@ fn collect_required_kinds(
             false
           } else {
             visiting.set(name, true)
-            let result = collect_required_kinds(sub, patterns, utils, visiting, out)
+            let result = collect_required_kinds(
+              sub, patterns, utils, visiting, out,
+            )
             let _ = visiting.remove(name)
             result
           }
@@ -285,7 +296,7 @@ pub fn[F : @cst.FrontendAdapter] compile_rule(
   cfg : @rule.RuleConfig,
 ) -> CompiledRule raise @rule.RuleError {
   let normalized = @rule.validate_rule(cfg)
-  let state : CompileState = { patterns: [] }
+  let state : CompileState = { patterns: [], }
   let rule = compile_node(fe, state, normalized.rule)
   let utils : Map[String, CompiledRuleNode] = Map([])
   for name, node in normalized.utils {
@@ -299,7 +310,13 @@ pub fn[F : @cst.FrontendAdapter] compile_rule(
   let root_kinds = compiled_root_kinds(rule, patterns, utils, Map([]))
   let raw_required : Array[String] = Array()
   let mut required = raw_required
-  let unbounded = collect_required_kinds(rule, patterns, utils, Map([]), required)
+  let unbounded = collect_required_kinds(
+    rule,
+    patterns,
+    utils,
+    Map([]),
+    required,
+  )
   if unbounded {
     required = []
   }
@@ -362,7 +379,7 @@ fn eval_all_from(
   tree : @cst.CstTree,
   node : Int32,
   nodes : Array[CompiledRuleNode],
-  index : Int,
+  index : Int32,
   env : MetaEnv,
   budget : MatchBudget,
   cont : (MetaEnv) -> Bool,
@@ -618,8 +635,10 @@ fn eval_rule_inner(
       }
     CInside(rel) => eval_inside(comp, tree, node, rel, env, budget, cont)
     CHas(rel) => eval_has(comp, tree, node, rel, env, budget, cont)
-    CFollows(rel) => eval_sibling(comp, tree, node, rel, env, budget, cont, false)
-    CPrecedes(rel) => eval_sibling(comp, tree, node, rel, env, budget, cont, true)
+    CFollows(rel) =>
+      eval_sibling(comp, tree, node, rel, env, budget, cont, false)
+    CPrecedes(rel) =>
+      eval_sibling(comp, tree, node, rel, env, budget, cont, true)
   }
 }
 
@@ -696,14 +715,13 @@ fn candidate_nodes_for_rule(
       let out : Array[Int32] = Array()
       for kind in kinds {
         match tree.kind_id(kind) {
-          Some(kind_id) => {
+          Some(kind_id) =>
             for id in tree.nodes_of_kind(kind_id) {
               if !seen.contains(id) {
                 seen.set(id, true)
                 out.push(id)
               }
             }
-          }
           None => ()
         }
       }
@@ -718,11 +736,13 @@ fn run_rule_at(
   comp : CompiledRule,
   tree : @cst.CstTree,
   node : Int32,
-  budget_steps : Int,
+  budget_steps : Int32,
 ) -> RuleMatch? {
   let env = MetaEnv::new()
   let budget = MatchBudget::new(steps=budget_steps)
-  let ok = eval_rule_node(comp, tree, node, comp.rule, env, budget, fn(_) { true })
+  let ok = eval_rule_node(comp, tree, node, comp.rule, env, budget, fn(_) {
+    true
+  })
   if !ok || !check_constraints(comp, tree, env) {
     return None
   }
@@ -741,7 +761,7 @@ fn run_rule_at(
 pub fn match_all_rules(
   tree : @cst.CstTree,
   rules : Array[CompiledRule],
-  budget_steps? : Int = 10_000,
+  budget_steps~ : Int32 = 10_000,
 ) -> Array[RuleMatch] {
   let out : Array[RuleMatch] = Array()
   for rule in rules {
@@ -763,7 +783,7 @@ pub fn match_all_rules(
 pub fn search_bruteforce(
   tree : @cst.CstTree,
   rules : Array[CompiledRule],
-  budget_steps? : Int = 10_000,
+  budget_steps~ : Int32 = 10_000,
 ) -> Array[RuleMatch] {
   let out : Array[RuleMatch] = Array()
   let n = tree.node_count()

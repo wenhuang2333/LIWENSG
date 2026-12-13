@@ -4,11 +4,10 @@
 fn collect_matches(rule : RuleNode, out : Array[String]) -> Unit {
   match rule {
     Matches(name) => out.push(name)
-    All(nodes) | Any(nodes) => {
+    All(nodes) | Any(nodes) =>
       for node in nodes {
         collect_matches(node, out)
       }
-    }
     Not(node) => collect_matches(node, out)
     Inside(spec) | Has(spec) | Follows(spec) | Precedes(spec) => {
       collect_matches(spec.rule, out)
@@ -24,7 +23,11 @@ fn collect_matches(rule : RuleNode, out : Array[String]) -> Unit {
 ///|
 /// Color constants for three-colour DFS.
 const WHITE : Int32 = 0
+
+///|
 const GRAY : Int32 = 1
+
+///|
 const BLACK : Int32 = 2
 
 ///|
@@ -67,7 +70,10 @@ fn dfs_util(
 
 ///|
 /// Pass 1a: verify every `utils` reference exists and the graph is acyclic.
-pub fn validate_utils(utils : Map[String, RuleNode], root : RuleNode) -> Unit raise RuleError {
+pub fn validate_utils(
+  utils : Map[String, RuleNode],
+  root : RuleNode,
+) -> Unit raise RuleError {
   let refs : Array[String] = Array()
   collect_matches(root, refs)
   for name in refs {
@@ -109,7 +115,9 @@ fn transform_refs(name : String, op : TransformOp) -> Bool {
 
 ///|
 /// Pass 1b: transform dependency cycles (`a` derived from `b`, `b` from `a`).
-pub fn validate_transforms(transform : Map[String, TransformOp]) -> Unit raise RuleError {
+pub fn validate_transforms(
+  transform : Map[String, TransformOp],
+) -> Unit raise RuleError {
   let color : Map[String, Int32] = Map([])
   for name in transform.keys() {
     color.set(name, WHITE)
@@ -164,7 +172,7 @@ pub fn validate_transforms(transform : Map[String, TransformOp]) -> Unit raise R
 
 ///|
 /// Pass 2 bucket for `All` child ordering.
-fn rule_bucket(rule : RuleNode) -> Int {
+fn rule_bucket(rule : RuleNode) -> Int32 {
   match rule {
     Kind(_) => 0
     Pattern(_) | Matches(_) => 1
@@ -181,7 +189,7 @@ fn reorder_relation(spec : RelationSpec) -> RelationSpec {
     Until(boundary) => Until(reorder_rule(boundary))
     other => other
   }
-  { rule: reorder_rule(spec.rule), stop_by, field: spec.field }
+  { rule: reorder_rule(spec.rule), stop_by, field: spec.field, }
 }
 
 ///|
@@ -236,5 +244,5 @@ pub fn validate_rule(cfg : RuleConfig) -> RuleConfig raise RuleError {
   for k, v in cfg.constraints {
     constraints.set(k, reorder_rule(v))
   }
-  { ..cfg, rule, utils, constraints }
+  { ..cfg, rule, utils, constraints, }
 }

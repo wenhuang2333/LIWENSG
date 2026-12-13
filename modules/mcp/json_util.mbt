@@ -18,7 +18,7 @@ fn mj_str(value : String) -> @json.Json {
 }
 
 ///|
-fn mj_int(value : Int) -> @json.Json {
+fn mj_int(value : Int32) -> @json.Json {
   @json.Json::number(value.to_double())
 }
 

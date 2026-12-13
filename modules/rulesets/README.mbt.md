@@ -8,7 +8,10 @@ Zero-dependency built-in rulesets for LIWENSG.
 - `builtin:starter-polyglot` — small starter rules for MoonBit, TypeScript,
   Python and Rust plus the six browser Playground preset descriptors.
 
-```moonbit
+```moonbit nocheck
+///|
 let rules = @liwensg_rulesets.builtin_moonbit_1_0_rules()
+
+///|
 let presets = @liwensg_rulesets.builtin_playground_presets()
 ```

@@ -113,7 +113,10 @@ fn fixture_of_json(
   let config = match json_field(json, "rule") {
     Some(rule_json) =>
       @rule.RuleConfig::from_json(rule_json) catch {
-        e => return Err("invalid rule in fixture " + rule_id + ": " + Show::to_string(e))
+        e =>
+          return Err(
+            "invalid rule in fixture " + rule_id + ": " + Show::to_string(e),
+          )
       }
     None =>
       match builtin_rules.get(rule_id) {
@@ -134,7 +137,7 @@ fn fixture_of_json(
     Some(value) => json_invalid_cases(value)
     None => Array()
   }
-  Ok(Some({ rule_id, config, valid, invalid }))
+  Ok(Some({ rule_id, config, valid, invalid, }))
 }
 
 ///|
@@ -213,20 +216,25 @@ fn collect_fixture_files(dir : String) -> Result[Array[String], String] {
   }
   names.sort()
   for name in names {
-    if name == "." || name == ".." || name == ".git" || name == "_build" || name == ".mooncakes" {
+    if name == "." ||
+      name == ".." ||
+      name == ".git" ||
+      name == "_build" ||
+      name == ".mooncakes" {
       continue
     }
     let path = @liwensg_native.path_join(dir, name)
     if @liwensg_native.is_directory(path) {
       match collect_fixture_files(path) {
-        Ok(sub) => {
+        Ok(sub) =>
           for item in sub {
             out.push(item)
           }
-        }
         Err(message) => return Err(message)
       }
-    } else if path.has_suffix(".yaml") || path.has_suffix(".yml") || path.has_suffix(".json") {
+    } else if path.has_suffix(".yaml") ||
+      path.has_suffix(".yml") ||
+      path.has_suffix(".json") {
       out.push(path)
     }
   }
@@ -246,7 +254,7 @@ fn rule_fixpoint_config(config : @rule.RuleConfig) -> @rewriter.FixpointConfig {
         Some(value) => value
         None => base.enforce_syntax_guard
       }
-      { ..base, max_iterations, enforce_syntax_guard: enforce }
+      { ..base, max_iterations, enforce_syntax_guard: enforce, }
     }
     None => base
   }
@@ -254,10 +262,7 @@ fn rule_fixpoint_config(config : @rule.RuleConfig) -> @rewriter.FixpointConfig {
 
 ///|
 /// Execute one fixture. Returns human-readable failure lines.
-fn run_fixture(
-  engine : @engine.Engine,
-  fixture : RuleFixture,
-) -> Array[String] {
+fn run_fixture(engine : @engine.Engine, fixture : RuleFixture) -> Array[String] {
   let failures : Array[String] = Array()
   let match_cases : Array[String] = Array()
   for item in fixture.invalid {
@@ -367,11 +372,10 @@ pub fn cmd_test(args : CliArgs, root : String) -> CliOutcome {
     let files : Array[String] = Array()
     if @liwensg_native.is_directory(abs) {
       match collect_fixture_files(abs) {
-        Ok(found) => {
+        Ok(found) =>
           for file in found {
             files.push(file)
           }
-        }
         Err(message) => return fail_out(2, "liwensg: " + message)
       }
     } else if @liwensg_native.file_exists(abs) {

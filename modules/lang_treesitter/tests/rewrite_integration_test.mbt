@@ -11,11 +11,7 @@ fn ts_compile(
   pattern : String,
   rewrite : String,
 ) -> @matcher.CompiledRule {
-  engine.compile_pattern(
-    lang=@cst.LangId::TypeScript,
-    pattern=pattern,
-    rewrite=rewrite,
-  ) catch {
+  engine.compile_pattern(lang=@cst.LangId::TypeScript, pattern~, rewrite~) catch {
     e => abort("compile failed: " + Show::to_string(e))
   }
 }
@@ -30,8 +26,8 @@ fn ts_rewrite(
   engine.rewrite_bytes(
     lang=@cst.LangId::TypeScript,
     source=@utf8.encode(source),
-    rules=rules,
-    config=config,
+    rules~,
+    config~,
   ) catch {
     e => abort("rewrite failed: " + Show::to_string(e))
   }
@@ -74,12 +70,10 @@ test "typescript: incremental and full fixpoints are bit-identical" {
     source,
     @rewriter.FixpointConfig::default(),
   )
-  let full = ts_rewrite(
-    engine,
-    rules,
-    source,
-    { ..@rewriter.FixpointConfig::default(), enable_incremental: false },
-  )
+  let full = ts_rewrite(engine, rules, source, {
+    ..@rewriter.FixpointConfig::default(),
+    enable_incremental: false,
+  })
   assert_true(incremental.used_incremental)
   assert_false(full.used_incremental)
   assert_eq(incremental.iterations, full.iterations)
@@ -112,9 +106,6 @@ test "typescript: scoped and full matching agree after incremental rounds" {
 ///|
 test "engine detects typescript extensions" {
   let engine = ts_engine()
-  assert_eq(
-    engine.detect_language("src/app.ts"),
-    Some(@cst.LangId::TypeScript),
-  )
+  assert_eq(engine.detect_language("src/app.ts"), Some(@cst.LangId::TypeScript))
   assert_true(engine.supports_incremental(@cst.LangId::TypeScript))
 }
