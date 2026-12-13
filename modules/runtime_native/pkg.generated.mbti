@@ -1,0 +1,166 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "zhanshishan/liwensg_native"
+
+import {
+  "moonbitlang/core/ref",
+  "zhanshishan/liwensg_core/tx",
+}
+
+// Values
+pub const DEFAULT_MAX_FILE_BYTES : Int64 = 2_097_152
+
+pub const TX_STORE_DIR : String = ".liwensg/certs"
+
+pub fn atomic_rename(String, String) -> Unit raise @tx.TxError
+
+pub fn atomic_write_file(String, Bytes, String) -> Unit raise @tx.TxError
+
+pub fn atomic_write_text(String, String, String) -> Unit raise @tx.TxError
+
+pub fn ensure_dir(String) -> Unit raise @tx.TxError
+
+pub fn file_exists(String) -> Bool
+
+pub fn file_size_bytes(String) -> Int64 raise @tx.TxError
+
+pub fn glob_match(String, String) -> Bool
+
+pub fn glob_match_path(String, String) -> Bool
+
+pub fn has_path_prefix(String, String) -> Bool
+
+pub fn is_binary_bytes(BytesView) -> Bool
+
+pub fn is_default_ignored_dir(String) -> Bool
+
+pub fn is_directory(String) -> Bool
+
+pub fn is_symlink(String) -> Bool
+
+pub fn lexical_normalize(String) -> String
+
+pub fn list_dir(String) -> Array[String] raise @tx.TxError
+
+pub fn now_nanos() -> Int64
+
+pub fn path_basename(String) -> String
+
+pub fn path_dirname(String) -> String
+
+pub fn path_is_absolute(String) -> Bool
+
+pub fn path_join(String, String) -> String
+
+pub fn read_file_bytes(String) -> Bytes raise @tx.TxError
+
+pub fn read_text_file(String) -> String raise @tx.TxError
+
+pub fn realpath_or_empty(String) -> String
+
+pub fn relative_posix(String, String) -> String
+
+pub fn remove_dir_all(String) -> Unit
+
+pub fn remove_file(String) -> Unit raise @tx.TxError
+
+pub fn remove_file_quiet(String) -> Unit
+
+pub fn run_process(String, Array[String], Int32) -> ProcessOutput
+
+pub fn split_on_char(StringView, Char) -> Array[String]
+
+pub fn strip_trailing_slash(String) -> String
+
+pub fn to_posix(String) -> String
+
+// Errors
+
+// Types and methods
+pub struct CommitResult {
+  tx_id : String
+  files_written : Int32
+  certificate_path : String
+}
+
+pub struct MoonCheckOracle {
+  config : OracleConfig
+  checks : @ref.Ref[Int32]
+}
+pub fn MoonCheckOracle::checks_run(Self) -> Int32
+pub fn MoonCheckOracle::new(config? : OracleConfig) -> Self
+pub impl @tx.SemanticOracle for MoonCheckOracle
+
+pub(all) struct OracleConfig {
+  moon_program : String
+  timeout_ms : Int32
+  check_args : Array[String]
+  clean_build_artifacts : Bool
+}
+pub fn OracleConfig::default() -> Self
+
+pub struct PathSandbox {
+  root : String
+  max_file_bytes : Int64
+  allow_git_dir : Bool
+}
+pub fn PathSandbox::max_file_bytes(Self) -> Int64
+pub fn PathSandbox::new(String, max_file_bytes? : Int64, allow_git_dir? : Bool) -> Self raise @tx.TxError
+pub fn PathSandbox::read_bytes(Self, String) -> Bytes raise @tx.TxError
+pub fn PathSandbox::read_source(Self, String) -> Bytes? raise @tx.TxError
+pub fn PathSandbox::relative(Self, String) -> String
+pub fn PathSandbox::resolve(Self, String) -> String raise @tx.TxError
+pub fn PathSandbox::root(Self) -> String
+pub fn PathSandbox::write_bytes(Self, String, Bytes, String) -> Unit raise @tx.TxError
+
+pub struct ProcessOutput {
+  exit_code : Int32
+  stdout : String
+  stderr : String
+  timed_out : Bool
+}
+
+pub struct RollbackResult {
+  tx_id : String
+  files_restored : Int32
+  verified : Bool
+}
+
+pub struct TxStore {
+  sandbox : PathSandbox
+}
+pub fn TxStore::cert_dir(Self) -> String
+pub fn TxStore::certificate_path(Self, String) -> String
+pub fn TxStore::commit(Self, @tx.PreparedTx, allow_partial_on_reject? : Bool) -> CommitResult raise @tx.TxError
+pub fn TxStore::list_certificates(Self) -> Array[String] raise @tx.TxError
+pub fn TxStore::load_certificate(Self, String) -> @tx.PatchCertificate raise @tx.TxError
+pub fn TxStore::new(String) -> Self raise @tx.TxError
+pub fn TxStore::rollback(Self, String, force? : Bool) -> RollbackResult raise @tx.TxError
+pub fn TxStore::root(Self) -> String
+
+pub(all) struct WalkOptions {
+  respect_gitignore : Bool
+  include_globs : Array[String]
+  exclude_globs : Array[String]
+  use_default_ignores : Bool
+  max_file_bytes : Int64
+}
+pub fn WalkOptions::default() -> Self
+
+pub(all) struct WalkedFile {
+  path : String
+  size : Int64
+}
+
+pub struct WorkspaceWalker {
+  sandbox : PathSandbox
+  options : WalkOptions
+}
+pub fn WorkspaceWalker::collect_sources(Self) -> Array[(String, Bytes)] raise @tx.TxError
+pub fn WorkspaceWalker::new(PathSandbox, options? : WalkOptions) -> Self
+pub fn WorkspaceWalker::read_source(Self, String) -> Bytes? raise @tx.TxError
+pub fn WorkspaceWalker::sandbox(Self) -> PathSandbox
+pub fn WorkspaceWalker::walk(Self) -> Array[WalkedFile] raise @tx.TxError
+
+// Type aliases
+
+// Traits

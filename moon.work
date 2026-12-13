@@ -3,4 +3,6 @@ members = [
   "./modules/lang_moonbit",
   "./modules/lang_treesitter",
   "./modules/rule_yaml",
+  "./modules/rulesets",
+  "./modules/runtime_native",
 ]

@@ -1,0 +1,14 @@
+import {
+  "zhanshishan/liwensg_core/cst",
+  "zhanshishan/liwensg_core/rule",
+}
+
+import {
+  "moonbitlang/core/encoding/utf8",
+  "zhanshishan/liwensg_core/cst",
+  "zhanshishan/liwensg_core/matcher",
+  "zhanshishan/liwensg_core/rewriter",
+  "zhanshishan/liwensg_core/rule",
+  "zhanshishan/liwensg_moonbit",
+  "zhanshishan/liwensg_rulesets",
+} for "test"

@@ -1,0 +1,22 @@
+import {
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/json",
+  "moonbitlang/x/fs",
+  "zhanshishan/liwensg_core/hash",
+  "zhanshishan/liwensg_core/tx",
+}
+
+options(
+  "native-stub": [ "process_stub.c" ],
+)
+
+import {
+  "moonbitlang/core/encoding/utf8",
+  "zhanshishan/liwensg_core/cst",
+  "zhanshishan/liwensg_core/engine",
+  "zhanshishan/liwensg_core/hash",
+  "zhanshishan/liwensg_core/tx",
+  "zhanshishan/liwensg_moonbit",
+  "zhanshishan/liwensg_native",
+  "zhanshishan/liwensg_rulesets",
+} for "test"

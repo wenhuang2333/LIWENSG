@@ -1,0 +1,89 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "zhanshishan/liwensg_rulesets"
+
+import {
+  "zhanshishan/liwensg_core/cst",
+  "zhanshishan/liwensg_core/rule",
+}
+
+// Values
+pub const BUILTIN_MOONBIT_1_0 : String = "builtin:moonbit-1.0"
+
+pub fn builtin_moonbit_1_0_rules() -> Array[@rule.RuleConfig]
+
+pub fn builtin_moonbit_1_0_test_cases() -> Array[RuleTestCase]
+
+pub fn builtin_playground_presets() -> Array[PlaygroundPreset]
+
+pub fn lookup_builtin_ruleset(String) -> Array[@rule.RuleConfig]?
+
+pub fn lookup_playground_preset(String) -> PlaygroundPreset?
+
+pub fn rule_mbt_array_new_to_ctor() -> @rule.RuleConfig
+
+pub fn rule_mbt_bigint_from_hex() -> @rule.RuleConfig
+
+pub fn rule_mbt_bigint_to_hex() -> @rule.RuleConfig
+
+pub fn rule_mbt_buffer_logger_removed_audit() -> @rule.RuleConfig
+
+pub fn rule_mbt_derive_show_to_debug() -> @rule.RuleConfig
+
+pub fn rule_mbt_double_negation_simplify() -> @rule.RuleConfig
+
+pub fn rule_mbt_len_zero_to_is_empty() -> @rule.RuleConfig
+
+pub fn rule_mbt_loop_string_concat() -> @rule.RuleConfig
+
+pub fn rule_mbt_map_contains_then_get() -> @rule.RuleConfig
+
+pub fn rule_mbt_no_unwrap_in_lib() -> @rule.RuleConfig
+
+pub fn rule_mbt_not_fn_to_bang() -> Array[@rule.RuleConfig]
+
+pub fn rule_mbt_not_fn_to_bang_atom() -> @rule.RuleConfig
+
+pub fn rule_mbt_not_fn_to_bang_complex() -> @rule.RuleConfig
+
+pub fn rule_mbt_pipeline_fn_to_arrow() -> @rule.RuleConfig
+
+pub fn rule_mbt_redundant_self_comparison() -> @rule.RuleConfig
+
+pub fn rule_mbt_strconv_removed_audit() -> @rule.RuleConfig
+
+pub fn rule_mbt_stringbuilder_new_to_ctor() -> @rule.RuleConfig
+
+pub fn rule_mbt_sub_to_exact_view() -> @rule.RuleConfig
+
+pub fn starter_polyglot_rules() -> Array[@rule.RuleConfig]
+
+pub fn starter_rules_for_language(@cst.LangId) -> Array[@rule.RuleConfig]
+
+// Errors
+
+// Types and methods
+pub(all) struct PlaygroundPreset {
+  id : String
+  title : String
+  badge : String
+  lang : @cst.LangId
+  source : String
+  rule_or_pattern : String
+  rewrite : String?
+  fixpoint : Bool
+}
+
+pub(all) struct RuleCase {
+  input : String
+  output : String?
+}
+
+pub(all) struct RuleTestCase {
+  rule_id : String
+  valid : Array[String]
+  invalid : Array[RuleCase]
+}
+
+// Type aliases
+
+// Traits
