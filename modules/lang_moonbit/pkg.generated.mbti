@@ -1,0 +1,33 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "zhanshishan/liwensg_moonbit"
+
+import {
+  "moonbitlang/parser/untyped_cst/node",
+  "zhanshishan/liwensg_core/cst",
+}
+
+// Values
+pub fn lower_parse_root(@node.CstNode, Bytes, @cst.LangId, @cst.Utf16ToUtf8Map, Int32) -> @cst.CstTree
+
+pub fn moonbit_context_wrappers() -> Array[@cst.ContextWrapper]
+
+pub fn normalize_field(String, String) -> String
+
+pub fn normalize_kind(@node.NodeKind) -> String
+
+pub fn should_skip_child(String?, @node.NodeKind) -> Bool
+
+// Errors
+
+// Types and methods
+pub struct MoonBitFrontend {
+  lang : @cst.LangId
+}
+pub fn MoonBitFrontend::new() -> Self
+pub fn MoonBitFrontend::parse_mbtx(Self, Bytes) -> @cst.CstTree raise @cst.ParseAdapterError
+pub fn MoonBitFrontend::parse_source(Self, Bytes) -> @cst.CstTree raise @cst.ParseAdapterError
+pub impl @cst.FrontendAdapter for MoonBitFrontend
+
+// Type aliases
+
+// Traits

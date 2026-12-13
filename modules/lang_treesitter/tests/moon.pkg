@@ -1,0 +1,9 @@
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/encoding/utf8",
+  "zhanshishan/liwensg_core/cst",
+  "zhanshishan/liwensg_treesitter/lang_ts",
+  "zhanshishan/liwensg_treesitter/lang_python",
+  "zhanshishan/liwensg_treesitter/lang_rust",
+  "zhanshishan/liwensg_treesitter/lang_fallback",
+} for "test"

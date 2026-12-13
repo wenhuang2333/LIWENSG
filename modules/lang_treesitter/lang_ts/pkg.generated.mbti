@@ -1,0 +1,28 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "zhanshishan/liwensg_treesitter/lang_ts"
+
+import {
+  "moonbit-community/treesitter",
+  "zhanshishan/liwensg_core/cst",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+pub struct TsxFrontend {
+  language : @treesitter.Language
+}
+pub fn TsxFrontend::new() -> Self raise @cst.ParseAdapterError
+pub impl @cst.FrontendAdapter for TsxFrontend
+
+pub struct TypeScriptFrontend {
+  language : @treesitter.Language
+}
+pub fn TypeScriptFrontend::new() -> Self raise @cst.ParseAdapterError
+pub impl @cst.FrontendAdapter for TypeScriptFrontend
+
+// Type aliases
+
+// Traits

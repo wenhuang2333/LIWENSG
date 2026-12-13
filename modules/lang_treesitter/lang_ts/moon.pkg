@@ -1,0 +1,6 @@
+import {
+  "zhanshishan/liwensg_core/cst",
+  "zhanshishan/liwensg_treesitter/ts_bridge",
+  "zhanshishan/liwensg_treesitter/grammars/typescript",
+  "moonbit-community/treesitter",
+}

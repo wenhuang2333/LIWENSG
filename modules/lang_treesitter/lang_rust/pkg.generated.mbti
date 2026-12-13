@@ -1,0 +1,22 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "zhanshishan/liwensg_treesitter/lang_rust"
+
+import {
+  "moonbit-community/treesitter",
+  "zhanshishan/liwensg_core/cst",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+pub struct RustFrontend {
+  language : @treesitter.Language
+}
+pub fn RustFrontend::new() -> Self raise @cst.ParseAdapterError
+pub impl @cst.FrontendAdapter for RustFrontend
+
+// Type aliases
+
+// Traits

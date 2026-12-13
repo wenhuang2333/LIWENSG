@@ -1,0 +1,6 @@
+import {
+  "zhanshishan/liwensg_core/cst",
+  "moonbit-community/treesitter",
+  "moonbit-community/treesitter/language",
+  "moonbit-community/treesitter/scanners",
+}

@@ -1,0 +1,29 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "zhanshishan/liwensg_core/hash"
+
+// Values
+pub const PRIME64_1 : UInt64 = 0x9E3779B185EBCA87
+
+pub const PRIME64_2 : UInt64 = 0xC2B2AE3D27D4EB4F
+
+pub const PRIME64_3 : UInt64 = 0x165667B19E3779F9
+
+pub const PRIME64_4 : UInt64 = 0x85EBCA77C2B2AE63
+
+pub const PRIME64_5 : UInt64 = 0x27D4EB2F165667C5
+
+pub fn avalanche64(UInt64) -> UInt64
+
+pub fn rotl64(UInt64, Int32) -> UInt64
+
+pub fn to_hex16(UInt64) -> String
+
+pub fn xxh64(BytesView, seed? : UInt64) -> UInt64
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

@@ -1,0 +1,22 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "zhanshishan/liwensg_treesitter/lang_python"
+
+import {
+  "moonbit-community/treesitter",
+  "zhanshishan/liwensg_core/cst",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+pub struct PythonFrontend {
+  language : @treesitter.Language
+}
+pub fn PythonFrontend::new() -> Self raise @cst.ParseAdapterError
+pub impl @cst.FrontendAdapter for PythonFrontend
+
+// Type aliases
+
+// Traits

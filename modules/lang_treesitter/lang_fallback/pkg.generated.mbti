@@ -1,0 +1,28 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "zhanshishan/liwensg_treesitter/lang_fallback"
+
+import {
+  "moonbit-community/treesitter",
+  "zhanshishan/liwensg_core/cst",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+pub struct JavaScriptFrontend {
+  language : @treesitter.Language
+}
+pub fn JavaScriptFrontend::new() -> Self raise @cst.ParseAdapterError
+pub impl @cst.FrontendAdapter for JavaScriptFrontend
+
+pub struct JsonFrontend {
+  language : @treesitter.Language
+}
+pub fn JsonFrontend::new() -> Self raise @cst.ParseAdapterError
+pub impl @cst.FrontendAdapter for JsonFrontend
+
+// Type aliases
+
+// Traits
