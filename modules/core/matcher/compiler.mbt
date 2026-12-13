@@ -312,6 +312,28 @@ fn[T : @cst.FrontendAdapter] try_wrapper(
 }
 
 ///|
+/// True when `text` contains exactly one sentinel prefix and it sits at the
+/// very beginning, so the whole string is a single sentinel token.
+fn is_single_sentinel_text(text : String) -> Bool {
+  let prefix = "__LIWENSG_MV"
+  if !text.has_prefix(prefix) {
+    return false
+  }
+  let mut count = 0
+  let mut i = 0
+  while i + prefix.length() <= text.length() {
+    if text[i:i + prefix.length()] == prefix {
+      count = count + 1
+      if count > 1 {
+        return false
+      }
+    }
+    i = i + 1
+  }
+  count == 1
+}
+
+///|
 /// Decode the sentinel text of every node in `[root, root.subtree_end)`.
 fn collect_sentinels(
   tree : @cst.CstTree,
@@ -322,10 +344,18 @@ fn collect_sentinels(
   let end = tree.node(root).subtree_end
   let mut i = root
   while i < end {
+    // A sentinel occupies one lexical token, but the token may be wrapped
+    // by degenerate CST nodes (`identifier` chains, list-item wrappers)
+    // whose whole text is exactly the sentinel. Such wrappers must decode
+    // too. Composite nodes spanning several sentinels (e.g. the whole
+    // `$A + $B` expression) must NOT: the capture would swallow the whole
+    // subtree and turn the pattern root into a wildcard.
     let text = tree.node_text(i)
-    match decode_sentinel(text) {
-      Some(sentinel) => out.push((i, sentinel))
-      None => ()
+    if is_single_sentinel_text(text) {
+      match decode_sentinel(text) {
+        Some(sentinel) => out.push((i, sentinel))
+        None => ()
+      }
     }
     i = i + 1
   }

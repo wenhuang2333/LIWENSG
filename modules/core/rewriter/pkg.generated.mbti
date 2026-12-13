@@ -1,0 +1,191 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "zhanshishan/liwensg_core/rewriter"
+
+import {
+  "moonbitlang/core/debug",
+  "zhanshishan/liwensg_core/cst",
+  "zhanshishan/liwensg_core/matcher",
+  "zhanshishan/liwensg_core/rule",
+  "zhanshishan/liwensg_core/tx",
+}
+
+// Values
+pub fn apply_disjoint_patches(Bytes, Array[TextPatch]) -> Bytes
+
+pub fn[F : @cst.FrontendAdapter] bisect_safe_edits(F, Bytes, @cst.CstTree, Array[TextPatch], Int32, Int32, assume_unsafe? : Bool) -> Tier1BisectResult
+
+pub fn capture_span(@matcher.Capture, @cst.CstTree) -> @cst.ByteSpan?
+
+pub fn capture_start_indent_width(Bytes, Int32, @cst.LineIndex) -> Int32
+
+pub fn capture_text(@matcher.Capture, @cst.CstTree) -> String
+
+pub fn clean_empty_multi_delimiters(Array[String], Array[Bool], Array[Bool]) -> Unit
+
+pub fn compare_candidate_edits(CandidateEdit, CandidateEdit) -> Int32
+
+pub fn eol_text(@cst.LineEnding) -> String
+
+pub fn eval_transforms_from(Map[String, String], Map[String, @rule.TransformOp]) -> Map[String, String]
+
+pub fn find_capture_var(CandidateEdit, @cst.ByteSpan, @cst.CstTree, Bool) -> String?
+
+pub fn line_indent_string(Bytes, Int32, @cst.LineIndex) -> String
+
+pub fn materialize_files(Map[String, Bytes], Array[GlobalPatch]) -> Map[String, Bytes]
+
+pub fn parse_template(String) -> Array[TemplateSeg]
+
+pub fn reindent_replacement(String, Array[SlotOrigin], String, @cst.LineEnding) -> String
+
+pub fn render_message(String, @cst.CstTree, Map[String, @matcher.Capture]) -> String
+
+pub fn resolve_and_compose(Bytes, @cst.CstTree, Array[CandidateEdit]) -> (Array[TextPatch], Array[CandidateEdit])
+
+pub fn[F : @cst.FrontendAdapter] rewrite_fixpoint(F, Bytes, Array[@matcher.CompiledRule], FixpointConfig) -> RewriteOutcome raise @cst.ParseAdapterError
+
+pub fn run_tier2_type_guard(&@tx.SemanticOracle, String, Map[String, Bytes], Array[GlobalPatch], @tx.TypeGuardConfig) -> Tier2Result raise @tx.OracleError
+
+pub fn template_references(String) -> Array[String]
+
+pub fn translate_patch_across(Int32, Int32, Array[TextPatch]) -> @cst.ByteSpan
+
+pub fn translate_spans_across_patches(Array[@cst.ByteSpan], Array[TextPatch]) -> Array[@cst.ByteSpan]
+
+pub fn unwrap_capture_node(@cst.CstTree, Int32) -> Int32
+
+pub fn utf8_substring(String, Int32?, Int32?) -> String
+
+// Errors
+
+// Types and methods
+pub(all) struct AppliedEditInfo {
+  rule_id : String
+  span : @cst.ByteSpan
+  node_id : Int32
+  iteration : Int32
+}
+
+pub(all) struct CandidateEdit {
+  rule_id : String
+  rule_priority : Int32
+  node_id : Int32
+  span : @cst.ByteSpan
+  node_hash : UInt64
+  context_hash : UInt64
+  template : String
+  transforms : Map[String, @rule.TransformOp]
+  captures : Map[String, @matcher.Capture]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct FixpointConfig {
+  max_iterations : Int32
+  max_growth_ratio : Double
+  min_growth_slack : Int32
+  enforce_syntax_guard : Bool
+  max_bisect_parses : Int32
+  enable_incremental : Bool
+}
+pub fn FixpointConfig::default() -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum FixpointStopReason {
+  Converged
+  MaxIterationsReached(Int32)
+  CycleDetected(iter~ : Int32, hash~ : UInt64)
+  GrowthLimitExceeded(size~ : Int32, limit~ : Int32)
+}
+pub impl Show for FixpointStopReason
+
+pub(all) struct GlobalPatch {
+  path : String
+  rule_id : String
+  old_span : @cst.ByteSpan
+  replacement : Bytes
+  old_start_line : Int32
+  old_end_line : Int32
+  new_start_line : Int32
+  new_end_line : Int32
+  original_snippet : String
+  attempted_snippet : String
+}
+
+pub(all) struct IterationTrace {
+  iter : Int32
+  applied_count : Int32
+  rejected_count : Int32
+  used_incremental : Bool
+  dirty_span_count : Int32
+  parse_count : Int32
+}
+
+pub(all) struct RejectedGlobalPatch {
+  patch : GlobalPatch
+  tier : @tx.RejectTier
+  reason : String
+}
+
+pub(all) struct RejectedPatch {
+  patch : TextPatch
+  tier : @tx.RejectTier
+  reason : String
+}
+
+pub(all) struct RewriteOutcome {
+  changed : Bool
+  before_hash : String
+  output_bytes : Bytes
+  output_hash : String
+  baseline_errors : Int32
+  final_errors : Int32
+  iterations : Int32
+  used_incremental : Bool
+  stop_reason : FixpointStopReason
+  applied_edits : Array[AppliedEditInfo]
+  rejected_edits : Array[@tx.RejectedEditInfo]
+  iteration_traces : Array[IterationTrace]
+  final_patches : Array[TextPatch]
+}
+
+pub(all) struct SlotOrigin {
+  start : Int32
+  end : Int32
+  w_src : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum TemplateSeg {
+  Lit(String)
+  Slot(name~ : String, is_multi~ : Bool)
+}
+
+pub(all) struct TextPatch {
+  rule_id : String
+  span : @cst.ByteSpan
+  replacement : Bytes
+  node_id : Int32
+  node_hash : UInt64
+  context_hash : UInt64
+}
+pub fn TextPatch::length(Self) -> Int32
+
+pub(all) struct Tier1BisectResult {
+  accepted : Array[TextPatch]
+  safe_bytes : Bytes
+  safe_tree : @cst.CstTree
+  rejected : Array[RejectedPatch]
+  parse_count : Int32
+}
+
+pub(all) struct Tier2Result {
+  accepted : Array[GlobalPatch]
+  rejected : Array[RejectedGlobalPatch]
+  verified : Bool
+  checks_used : Int32
+  budget_exceeded : Bool
+}
+
+// Type aliases
+
+// Traits

@@ -1,0 +1,76 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "zhanshishan/liwensg_core/engine"
+
+import {
+  "moonbitlang/core/debug",
+  "zhanshishan/liwensg_core/cst",
+  "zhanshishan/liwensg_core/matcher",
+  "zhanshishan/liwensg_core/rewriter",
+  "zhanshishan/liwensg_core/rule",
+  "zhanshishan/liwensg_core/tx",
+}
+
+// Values
+
+// Errors
+#derive(@debug.Debug)
+pub(all) suberror SgError {
+  InvalidUtf8(byte_offset~ : Int32)
+  UnsupportedLanguage(String)
+  ParseFailed(lang~ : @cst.LangId, detail~ : String)
+  LanguageNotParseable(lang~ : @cst.LangId, scanner~ : String?)
+  PatternCompileFailed(pattern~ : String, reason~ : String)
+  UnknownUtilRule(String)
+  CyclicUtilDependency(Array[String])
+  InvalidRegex(pattern~ : String, detail~ : String)
+  InvalidRuleSchema(path~ : String, detail~ : String)
+  OracleFailed(oracle~ : String, detail~ : String)
+}
+pub impl Show for SgError
+
+// Types and methods
+pub struct Engine {
+  frontends : Map[@cst.LangId, &@cst.FrontendAdapter]
+  extensions : Array[(String, @cst.LangId)]
+}
+pub fn Engine::compile_pattern(Self, lang~ : @cst.LangId, pattern~ : String, strictness? : @rule.MatchStrictness, rewrite? : String) -> @matcher.CompiledRule raise SgError
+pub fn Engine::compile_rule(Self, @rule.RuleConfig) -> @matcher.CompiledRule raise SgError
+pub fn Engine::compile_rule_json(Self, StringView) -> @matcher.CompiledRule raise SgError
+pub fn Engine::detect_language(Self, StringView) -> @cst.LangId?
+pub fn Engine::dump_cst(Self, lang~ : @cst.LangId, source~ : Bytes, is_expr? : Bool, include_trivia? : Bool) -> String raise SgError
+pub fn Engine::has_language(Self, @cst.LangId) -> Bool
+pub fn Engine::new() -> Self
+pub fn Engine::parse(Self, lang~ : @cst.LangId, source~ : Bytes) -> @cst.CstTree raise SgError
+pub fn Engine::preview_transaction(Self, workspace_root~ : String, files~ : Array[(@cst.LangId, String, Bytes)], rules~ : ArrayView[@matcher.CompiledRule], fixpoint? : @rewriter.FixpointConfig, oracle? : &@tx.SemanticOracle, type_guard? : @tx.TypeGuardConfig) -> @tx.PreparedTx raise SgError
+pub fn Engine::register_frontend(Self, &@cst.FrontendAdapter) -> Unit
+pub fn Engine::rewrite_bytes(Self, lang~ : @cst.LangId, source~ : Bytes, rules~ : ArrayView[@matcher.CompiledRule], config? : @rewriter.FixpointConfig) -> @rewriter.RewriteOutcome raise SgError
+pub fn Engine::search_bytes(Self, lang~ : @cst.LangId, source~ : Bytes, rules~ : ArrayView[@matcher.CompiledRule]) -> Array[MatchResult] raise SgError
+pub fn Engine::search_tree(Self, @cst.CstTree, ArrayView[@matcher.CompiledRule], budget? : @matcher.MatchBudget) -> Array[MatchResult]
+pub fn Engine::supports_incremental(Self, @cst.LangId) -> Bool
+pub fn Engine::verify_rule(Self, @rule.RuleConfig, valid_cases~ : ArrayView[String], invalid_cases~ : ArrayView[(String, String?)]) -> VerificationReport raise SgError
+
+pub(all) struct MatchResult {
+  rule_id : String
+  severity : @rule.Severity
+  message : String
+  node : Int32
+  span : @cst.ByteSpan
+  captures : Map[String, @matcher.Capture]
+  text : String
+}
+
+pub(all) struct VerificationFailure {
+  case_index : Int32
+  valid_case : Bool
+  reason : String
+}
+
+pub(all) struct VerificationReport {
+  rule_id : String
+  passed : Bool
+  failures : Array[VerificationFailure]
+}
+
+// Type aliases
+
+// Traits

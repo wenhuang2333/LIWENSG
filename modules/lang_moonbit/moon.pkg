@@ -8,4 +8,8 @@ import {
 import {
   "zhanshishan/liwensg_core/matcher",
   "zhanshishan/liwensg_core/rule",
+  "zhanshishan/liwensg_core/engine",
+  "zhanshishan/liwensg_core/rewriter",
+  "zhanshishan/liwensg_core/tx",
+  "moonbitlang/core/encoding/utf8",
 } for "test"

@@ -1,0 +1,19 @@
+import {
+  "moonbitlang/core/buffer",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/string",
+  "zhanshishan/liwensg_core/cst",
+  "zhanshishan/liwensg_core/hash",
+  "zhanshishan/liwensg_core/matcher",
+  "zhanshishan/liwensg_core/rule",
+  "zhanshishan/liwensg_core/tx",
+}
+
+import {
+  "moonbitlang/core/encoding/utf8",
+  "zhanshishan/liwensg_core/cst",
+  "zhanshishan/liwensg_core/matcher",
+  "zhanshishan/liwensg_core/rule",
+  "zhanshishan/liwensg_core/tx",
+} for "test"

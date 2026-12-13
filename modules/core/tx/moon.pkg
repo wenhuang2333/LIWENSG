@@ -1,0 +1,12 @@
+import {
+  "moonbitlang/core/buffer",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/diff",
+  "moonbitlang/core/json",
+  "zhanshishan/liwensg_core/cst",
+}
+
+import {
+  "moonbitlang/core/encoding/utf8",
+  "zhanshishan/liwensg_core/cst",
+} for "test"

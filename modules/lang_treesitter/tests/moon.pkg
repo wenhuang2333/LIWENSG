@@ -10,4 +10,6 @@ import {
 import {
   "zhanshishan/liwensg_core/matcher",
   "zhanshishan/liwensg_core/rule",
+  "zhanshishan/liwensg_core/engine",
+  "zhanshishan/liwensg_core/rewriter",
 } for "test"

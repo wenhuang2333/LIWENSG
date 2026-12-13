@@ -1,0 +1,167 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "zhanshishan/liwensg_core/tx"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+  "zhanshishan/liwensg_core/cst",
+}
+
+// Values
+pub const CERT_SCHEMA_VERSION : String = "liwensg.cert/v1"
+
+pub const ENGINE_VERSION : String = "0.1.0"
+
+pub fn apply_reverse_hunks(Bytes, Array[ReverseByteHunk]) -> Bytes raise TxError
+
+pub fn base64_decode(StringView) -> Bytes?
+
+pub fn base64_encode(BytesView) -> String
+
+pub fn build_reverse_hunks(Bytes, Bytes) -> Array[ReverseByteHunk]
+
+pub fn diff_byte_regions(Bytes, Bytes) -> Array[ByteEditRegion]
+
+pub fn diff_diagnostics_with_projection(Array[SemanticDiagnostic], Array[SemanticDiagnostic], Array[LineShiftPatch], deny_new_warnings? : Bool) -> Array[SemanticDiagnostic]
+
+pub fn parse_certificate_json(StringView) -> PatchCertificate raise TxError
+
+pub fn project_old_line_to_new(Int32, Array[LineShiftPatch]) -> Int32
+
+// Errors
+#derive(@debug.Debug)
+pub(all) suberror OracleError {
+  ExecutionFailed(String)
+  Timeout(Int32)
+  ParseDiagnosticFailed(String)
+}
+pub impl Show for OracleError
+
+#derive(@debug.Debug)
+pub(all) suberror TxError {
+  TxNotFoundOrExpired(String)
+  StaleFileConflict(paths~ : Array[String])
+  UnacknowledgedRejections(count~ : Int32)
+  HashMismatchOnRollback(path~ : String, expected~ : String, actual~ : String)
+  SandboxViolation(path~ : String)
+  IoFailed(path~ : String, detail~ : String)
+  InvalidCertificate(String)
+}
+pub impl Show for TxError
+
+// Types and methods
+pub(all) struct ByteEditRegion {
+  old_start : Int32
+  old_end : Int32
+  new_start : Int32
+  new_end : Int32
+}
+
+pub(all) struct FileTxEntry {
+  path : String
+  lang : @cst.LangId
+  before_hash : String
+  after_hash : String
+  baseline_syntax_errors : Int32
+  final_syntax_errors : Int32
+  iterations : Int32
+  used_incremental : Bool
+  applied_count : Int32
+  rejected_edits : Array[RejectedEditInfo]
+  unified_diff : String
+  reverse_hunks : Array[ReverseByteHunk]
+}
+
+pub(all) struct LineShiftPatch {
+  path : String
+  old_start_line : Int32
+  old_end_line : Int32
+  new_start_line : Int32
+  new_end_line : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum OracleSeverity {
+  Error
+  Warning
+}
+
+pub(all) struct PatchCertificate {
+  schema_version : String
+  tx_id : String
+  created_at_unix : Int64
+  engine_version : String
+  workspace_root : String
+  rule_ids : Array[String]
+  tier1_syntax_guard : Bool
+  tier2_type_oracle : String?
+  tier2_verified : Bool
+  tier2_checks_used : Int32
+  entries : Array[FileTxEntry]
+}
+pub fn PatchCertificate::from_json(@json.Json) -> Self raise TxError
+pub fn PatchCertificate::to_json(Self) -> @json.Json
+pub fn PatchCertificate::to_json_string(Self, indent? : Int32) -> String
+
+pub struct PreparedTx {
+  certificate : PatchCertificate
+  // private fields
+}
+pub fn PreparedTx::expected_hashes(Self) -> Map[String, String]
+pub fn PreparedTx::new(PatchCertificate, Map[String, Bytes]) -> Self
+pub fn PreparedTx::staged_bytes(Self) -> Map[String, Bytes]
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RejectTier {
+  Tier1Syntax
+  Tier2Type
+  BudgetExceeded
+}
+pub fn RejectTier::from_name(StringView) -> Self
+pub fn RejectTier::name(Self) -> String
+
+pub(all) struct RejectedEditInfo {
+  rule_id : String
+  tier : RejectTier
+  span : @cst.ByteSpan
+  start_line : Int32
+  end_line : Int32
+  original_snippet : String
+  attempted_snippet : String
+  reason : String
+}
+
+pub(all) struct ReverseByteHunk {
+  new_start : Int32
+  new_end : Int32
+  original_bytes_b64 : String
+}
+
+pub(all) struct SemanticDiagnostic {
+  file : String
+  start_line : Int32
+  start_col : Int32
+  end_line : Int32
+  end_col : Int32
+  severity : OracleSeverity
+  code : String?
+  message : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TypeGuardConfig {
+  enabled : Bool
+  max_type_checks : Int32
+  per_check_timeout_ms : Int32
+  deny_new_warnings : Bool
+  proximity_lines : Int32
+}
+pub fn TypeGuardConfig::default() -> Self
+
+// Type aliases
+
+// Traits
+pub(open) trait SemanticOracle {
+  fn name(Self) -> String
+  fn check(Self, String, Map[String, Bytes]) -> Array[SemanticDiagnostic] raise OracleError
+}
