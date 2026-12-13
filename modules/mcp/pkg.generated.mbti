@@ -1,0 +1,74 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "zhanshishan/liwensg_mcp"
+
+import {
+  "moonbitlang/core/json",
+  "zhanshishan/liwensg_core/engine",
+  "zhanshishan/liwensg_core/tx",
+  "zhanshishan/liwensg_native",
+}
+
+// Values
+pub const MCP_MAX_CODE_BYTES : Int32 = 65_536
+
+pub const MCP_MAX_DIFF_BYTES : Int32 = 262_144
+
+pub const MCP_MAX_FILES : Int32 = 2_000
+
+pub const MCP_MAX_MATCHES : Int32 = 500
+
+pub const MCP_PROTOCOL_VERSION : String = "2024-11-05"
+
+pub const MCP_SERVER_NAME : String = "liwensg-mcp"
+
+pub const SESSION_MAX_DRAFTS : Int32 = 16
+
+pub const SESSION_TTL_SEC : Int64 = 900
+
+pub fn tool_descriptors() -> @json.Json
+
+pub fn tool_failure(String, String) -> ToolFailure
+
+// Errors
+
+// Types and methods
+pub(all) struct McpServer {
+  root : String
+  sandbox : @liwensg_native.PathSandbox
+  engine : @engine.Engine
+  cache : SessionCache
+}
+pub fn McpServer::call_tool(Self, String, @json.Json) -> Result[@json.Json, ToolFailure]
+pub fn McpServer::handle_line(Self, String) -> String?
+pub fn McpServer::new(String) -> Result[Self, String]
+pub fn McpServer::tool_dump_cst(Self, @json.Json) -> Result[@json.Json, ToolFailure]
+pub fn McpServer::tool_search(Self, @json.Json) -> Result[@json.Json, ToolFailure]
+pub fn McpServer::tool_tx_commit(Self, @json.Json) -> Result[@json.Json, ToolFailure]
+pub fn McpServer::tool_tx_preview(Self, @json.Json) -> Result[@json.Json, ToolFailure]
+pub fn McpServer::tool_tx_rollback(Self, @json.Json) -> Result[@json.Json, ToolFailure]
+
+pub struct SessionCache {
+  drafts : Map[String, SessionDraft]
+}
+pub fn SessionCache::get(Self, String) -> SessionDraft?
+pub fn SessionCache::get_at(Self, String, Int64) -> SessionDraft?
+pub fn SessionCache::insert(Self, SessionDraft, Int64) -> Unit
+pub fn SessionCache::length(Self) -> Int32
+pub fn SessionCache::new() -> Self
+pub fn SessionCache::remove(Self, String) -> Unit
+
+pub(all) struct SessionDraft {
+  tx_id : String
+  prepared : @tx.PreparedTx
+  expected_hashes : Map[String, String]
+  created_at_nanos : Int64
+}
+
+pub(all) struct ToolFailure {
+  code : String
+  message : String
+}
+
+// Type aliases
+
+// Traits

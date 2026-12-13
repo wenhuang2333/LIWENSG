@@ -1,0 +1,25 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "zhanshishan/liwensg_wasm"
+
+// Values
+pub fn abi_dump_cst(String) -> String
+
+pub fn abi_list_languages() -> String
+
+pub fn abi_list_presets() -> String
+
+pub fn abi_rewrite(String) -> String
+
+pub fn abi_search(String) -> String
+
+// Errors
+
+// Types and methods
+pub(all) struct AbiError {
+  code : String
+  message : String
+}
+
+// Type aliases
+
+// Traits

@@ -5,4 +5,7 @@ members = [
   "./modules/rule_yaml",
   "./modules/rulesets",
   "./modules/runtime_native",
+  "./modules/cli",
+  "./modules/mcp",
+  "./modules/wasm_bridge",
 ]

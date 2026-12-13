@@ -1,0 +1,20 @@
+import {
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/json",
+  "zhanshishan/liwensg_core/cst",
+  "zhanshishan/liwensg_core/engine",
+  "zhanshishan/liwensg_core/matcher",
+  "zhanshishan/liwensg_core/rewriter",
+  "zhanshishan/liwensg_core/rule",
+  "zhanshishan/liwensg_core/tx",
+  "zhanshishan/liwensg_yaml",
+  "zhanshishan/liwensg_moonbit",
+  "zhanshishan/liwensg_treesitter/lang_ts",
+  "zhanshishan/liwensg_treesitter/lang_python",
+  "zhanshishan/liwensg_treesitter/lang_rust",
+  "zhanshishan/liwensg_treesitter/lang_fallback",
+  "zhanshishan/liwensg_rulesets",
+  "zhanshishan/liwensg_native",
+}
+
+supported_targets = "+native+llvm"

@@ -412,10 +412,21 @@ pub fn parse_certificate_json(text : StringView) -> PatchCertificate raise TxErr
 // ---------------------------------------------------------------------------
 
 ///|
+/// Per-file preview diagnosis. It is intentionally stringly typed so the core
+/// `tx` package does not depend on the rewriter's stop-reason enum.
+pub(all) struct FilePreviewDiagnostic {
+  path : String
+  stop_reason : String
+  changed : Bool
+  rejected_count : Int32
+}
+
+///|
 /// A fully-materialised, in-memory preview. Nothing has touched the disk.
 pub struct PreparedTx {
   certificate : PatchCertificate
   priv staged_bytes : Map[String, Bytes]
+  priv diagnostics : Array[FilePreviewDiagnostic]
 }
 
 ///|
@@ -423,7 +434,23 @@ pub fn PreparedTx::new(
   certificate : PatchCertificate,
   staged_bytes : Map[String, Bytes],
 ) -> PreparedTx {
-  { certificate, staged_bytes }
+  { certificate, staged_bytes, diagnostics: [] }
+}
+
+///|
+pub fn PreparedTx::with_diagnostics(
+  certificate : PatchCertificate,
+  staged_bytes : Map[String, Bytes],
+  diagnostics : Array[FilePreviewDiagnostic],
+) -> PreparedTx {
+  { certificate, staged_bytes, diagnostics }
+}
+
+///|
+/// Per-file fixpoint stop reasons and rejection counts, used by the CLI exit
+/// code contract and by the MCP preview response.
+pub fn PreparedTx::diagnostics(self : PreparedTx) -> Array[FilePreviewDiagnostic] {
+  self.diagnostics.copy()
 }
 
 ///|

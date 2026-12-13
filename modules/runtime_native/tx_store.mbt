@@ -22,6 +22,7 @@ pub struct CommitResult {
   tx_id : String
   files_written : Int32
   certificate_path : String
+  new_hashes : Map[String, String]
 }
 
 ///|
@@ -29,6 +30,8 @@ pub struct RollbackResult {
   tx_id : String
   files_restored : Int32
   verified : Bool
+  restored_files : Array[String]
+  verified_hashes : Map[String, String]
 }
 
 ///|
@@ -88,10 +91,21 @@ fn hash_bytes(bytes : Bytes) -> String {
 /// `allow_partial_on_reject` is the explicit human acknowledgement that some
 /// matched edits were rejected by the syntax / type guards. Without it, any
 /// recorded rejection aborts the commit with `UnacknowledgedRejections`.
+///
+/// When `expected_hashes` is supplied, every certificate entry must also have a
+/// matching pre-edit hash in the map; this is the multi-file optimistic-lock
+/// contract used by the MCP transport. A missing entry is treated as a stale
+/// conflict, never as an implicit wildcard.
+///
+/// `extra_cert_path` copies the same certificate JSON to an additional location
+/// (for example `.liwensg/certs/<tx_id>.json` is always written, while the CLI
+/// `--cert <PATH>` flag asks for a second export).
 pub fn TxStore::commit(
   self : TxStore,
   prepared : @tx.PreparedTx,
   allow_partial_on_reject? : Bool = false,
+  expected_hashes? : Map[String, String],
+  extra_cert_path? : String,
 ) -> CommitResult raise @tx.TxError {
   let certificate = prepared.certificate
   // Guard 1: every rejection must be explicitly acknowledged.
@@ -109,7 +123,16 @@ pub fn TxStore::commit(
     } else {
       ""
     }
-    if actual != entry.before_hash {
+    let mut matches_expectation = true
+    match expected_hashes {
+      Some(expectation) =>
+        matches_expectation = match expectation.get(entry.path) {
+          Some(value) => value == entry.before_hash
+          None => false
+        }
+      None => ()
+    }
+    if actual != entry.before_hash || !matches_expectation {
       stale.push(entry.path)
     }
   }
@@ -119,11 +142,17 @@ pub fn TxStore::commit(
   // Guard 3: write-ahead certificate before mutating any source file.
   ensure_dir(self.cert_dir())
   let cert_path = self.certificate_path(certificate.tx_id)
-  atomic_write_text(
-    cert_path,
-    certificate.to_json_string(indent=2),
-    commit_nonce(certificate.tx_id),
-  )
+  let cert_text = certificate.to_json_string(indent=2)
+  atomic_write_text(cert_path, cert_text, commit_nonce(certificate.tx_id))
+  match extra_cert_path {
+    Some(path) =>
+      atomic_write_text(
+        path,
+        cert_text,
+        "extra-" + commit_nonce(certificate.tx_id),
+      )
+    None => ()
+  }
   // Guard 4: atomic multi-file apply with rollback of already-written files.
   let staged = prepared.staged_bytes()
   let written : Array[(String, Bytes)] = Array()
@@ -185,7 +214,17 @@ pub fn TxStore::commit(
     }
     None => ()
   }
-  { tx_id: certificate.tx_id, files_written, certificate_path: cert_path }
+  { tx_id: certificate.tx_id, files_written, certificate_path: cert_path, new_hashes: new_hashes_for(certificate) }
+}
+
+///|
+/// Post-commit hash snapshot, derived from the certificate's `after_hash`.
+fn new_hashes_for(certificate : @tx.PatchCertificate) -> Map[String, String] {
+  let out : Map[String, String] = Map([])
+  for entry in certificate.entries {
+    out.set(entry.path, entry.after_hash)
+  }
+  out
 }
 
 ///|
@@ -217,6 +256,8 @@ fn TxStore::rollback_certificate(
   force : Bool,
 ) -> RollbackResult raise @tx.TxError {
   let mut restored : Int32 = 0
+  let restored_files : Array[String] = Array()
+  let verified_hashes : Map[String, String] = Map([])
   let nonce = commit_nonce(certificate.tx_id)
   for entry in certificate.entries {
     let abs = self.sandbox.resolve(entry.path)
@@ -248,8 +289,16 @@ fn TxStore::rollback_certificate(
     }
     atomic_write_file(abs, restored_bytes, nonce)
     restored = restored + 1
+    restored_files.push(entry.path)
+    verified_hashes.set(entry.path, entry.before_hash)
   }
-  { tx_id: certificate.tx_id, files_restored: restored, verified: true }
+  {
+    tx_id: certificate.tx_id,
+    files_restored: restored,
+    verified: true,
+    restored_files,
+    verified_hashes,
+  }
 }
 
 ///|

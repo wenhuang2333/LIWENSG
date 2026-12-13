@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LIWENSG Playground · zero-install structural codemod</title>
+  <meta name="description" content="Zero-install LIWENSG playground: ast-grep patterns, fixpoint rewriting, Tier 1/2 conservation and PatchCertificate, entirely in your browser." />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">LW</span>
+      <div>
+        <h1>LIWENSG Playground</h1>
+        <p>结构化 codemod · 两级守恒 · 100% 本地 WASM</p>
+      </div>
+    </div>
+    <div class="presets" id="preset-bar" aria-label="Presets"></div>
+    <div class="controls">
+      <label class="lang-picker">
+        <span>Language</span>
+        <select id="language-select"></select>
+      </label>
+      <button id="theme-toggle" class="ghost" title="Toggle dark / light">◐</button>
+      <button id="reset-worker" class="ghost" title="Restart the isolated worker">↻</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="pane source-pane">
+      <div class="pane-head">
+        <h2>Source</h2>
+        <span id="source-stats" class="pill">0 lines</span>
+      </div>
+      <div class="editor-shell">
+        <pre id="gutter" class="gutter" aria-hidden="true"></pre>
+        <div class="editor-stack">
+          <pre id="highlight-layer" class="highlight-layer" aria-hidden="true"></pre>
+          <textarea id="source-editor" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <section class="pane control-pane">
+      <div class="pane-head">
+        <h2>Transform</h2>
+        <div class="mode-toggle" role="tablist">
+          <button id="mode-pattern" class="mode active" role="tab">Pattern + Rewrite</button>
+          <button id="mode-rule" class="mode" role="tab">Rule JSON</button>
+        </div>
+      </div>
+      <div id="pattern-panel" class="control-body">
+        <label class="field">
+          <span>Pattern</span>
+          <textarea id="pattern-input" class="code-input" spellcheck="false" rows="3"></textarea>
+        </label>
+        <label class="field">
+          <span>Rewrite</span>
+          <textarea id="rewrite-input" class="code-input" spellcheck="false" rows="3"></textarea>
+        </label>
+      </div>
+      <div id="rule-panel" class="control-body hidden">
+        <label class="field">
+          <span>Rule JSON (ast-grep schema)</span>
+          <textarea id="rule-input" class="code-input" spellcheck="false" rows="12"></textarea>
+        </label>
+      </div>
+      <div class="options">
+        <label class="field compact">
+          <span>Strictness</span>
+          <select id="strictness-select">
+            <option value="smart">smart</option>
+            <option value="cst">cst</option>
+            <option value="ast">ast</option>
+            <option value="relaxed">relaxed</option>
+            <option value="signature">signature</option>
+          </select>
+        </label>
+        <label class="field compact">
+          <span>Max iterations</span>
+          <input id="max-iterations" type="number" min="1" max="32" value="16" />
+        </label>
+        <label class="check"><input id="fixpoint-toggle" type="checkbox" checked /> Fixpoint</label>
+        <label class="check"><input id="incremental-toggle" type="checkbox" checked /> Incremental</label>
+      </div>
+      <div class="run-row">
+        <button id="run-button" class="primary">Run preview</button>
+        <span id="status" class="status">ready</span>
+      </div>
+    </section>
+
+    <section class="pane result-pane">
+      <div class="pane-head">
+        <div class="tabs" role="tablist">
+          <button class="tab active" data-tab="diff" role="tab">Unified Diff</button>
+          <button class="tab" data-tab="output" role="tab">Output Code</button>
+          <button class="tab" data-tab="cst" role="tab">CST Tree</button>
+          <button class="tab" data-tab="trace" role="tab">Fixpoint / Bisect Trace</button>
+          <button class="tab" data-tab="certificate" role="tab">PatchCertificate</button>
+        </div>
+        <div class="result-actions">
+          <button id="copy-button" class="ghost" title="Copy the active tab">Copy</button>
+          <button id="download-button" class="ghost" title="Download the active tab">Download</button>
+        </div>
+      </div>
+      <pre id="result" class="result-body"></pre>
+      <div id="result-meta" class="result-meta"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>reqId stale-discard · 180 ms debounce · 3 s watchdog · worker isolated</span>
+    <span id="timing">—</span>
+  </footer>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+import {
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/env",
+  "moonbitlang/core/async/stdio",
+  "zhanshishan/liwensg_mcp",
+}
+
+supported_targets = "+native+llvm"
+
+pkgtype(kind: "executable")

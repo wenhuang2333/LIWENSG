@@ -80,6 +80,7 @@ pub struct CommitResult {
   tx_id : String
   files_written : Int32
   certificate_path : String
+  new_hashes : Map[String, String]
 }
 
 pub struct MoonCheckOracle {
@@ -123,6 +124,8 @@ pub struct RollbackResult {
   tx_id : String
   files_restored : Int32
   verified : Bool
+  restored_files : Array[String]
+  verified_hashes : Map[String, String]
 }
 
 pub struct TxStore {
@@ -130,7 +133,7 @@ pub struct TxStore {
 }
 pub fn TxStore::cert_dir(Self) -> String
 pub fn TxStore::certificate_path(Self, String) -> String
-pub fn TxStore::commit(Self, @tx.PreparedTx, allow_partial_on_reject? : Bool) -> CommitResult raise @tx.TxError
+pub fn TxStore::commit(Self, @tx.PreparedTx, allow_partial_on_reject? : Bool, expected_hashes? : Map[String, String], extra_cert_path? : String) -> CommitResult raise @tx.TxError
 pub fn TxStore::list_certificates(Self) -> Array[String] raise @tx.TxError
 pub fn TxStore::load_certificate(Self, String) -> @tx.PatchCertificate raise @tx.TxError
 pub fn TxStore::new(String) -> Self raise @tx.TxError

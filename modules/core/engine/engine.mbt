@@ -182,6 +182,26 @@ pub fn Engine::parse(
 }
 
 ///|
+/// Parse a fragment using the frontend's context-aware fragment parser. When a
+/// frontend does not implement fragment parsing the fragment is parsed as a
+/// complete source file instead.
+pub fn Engine::parse_fragment(
+  self : Engine,
+  lang~ : @cst.LangId,
+  source~ : Bytes,
+  hint? : @cst.FragmentHint = @cst.FragmentHint::Expr,
+) -> @cst.CstTree raise SgError {
+  let frontend = self.frontend_of(lang)
+  match @cst.FrontendAdapter::parse_fragment(frontend, source, hint) {
+    Some(tree) => tree
+    None =>
+      @cst.FrontendAdapter::parse(frontend, source) catch {
+        err => raise SgError::ParseFailed(lang~, detail=Show::to_string(err))
+      }
+  }
+}
+
+///|
 pub fn Engine::search_tree(
   _self : Engine,
   tree : @cst.CstTree,
@@ -396,6 +416,17 @@ fn rejected_info_from_global(rejected : @rewriter.RejectedGlobalPatch) -> @tx.Re
 }
 
 ///|
+fn stop_reason_name(reason : @rewriter.FixpointStopReason) -> String {
+  match reason {
+    @rewriter.FixpointStopReason::Converged => "converged"
+    @rewriter.FixpointStopReason::MaxIterationsReached(_) => "max_iterations"
+    @rewriter.FixpointStopReason::CycleDetected(..) => "cycle_detected"
+    @rewriter.FixpointStopReason::GrowthLimitExceeded(..) =>
+      "growth_limit_exceeded"
+  }
+}
+
+///|
 fn parse_error_count(
   frontend : &@cst.FrontendAdapter,
   bytes : Bytes,
@@ -500,6 +531,7 @@ pub fn Engine::preview_transaction(
     @rewriter.materialize_files(base_files, accepted_globals)
   }
   let entries : Array[@tx.FileTxEntry] = Array()
+  let diagnostics : Array[@tx.FilePreviewDiagnostic] = Array()
   for work in works {
     let final_after = match staged.get(work.path) {
       Some(value) => value
@@ -543,6 +575,12 @@ pub fn Engine::preview_transaction(
       ),
       reverse_hunks: @tx.build_reverse_hunks(work.before, final_after),
     })
+    diagnostics.push({
+      path: work.path,
+      stop_reason: stop_reason_name(work.outcome.stop_reason),
+      changed: work.outcome.changed,
+      rejected_count: rejected.length(),
+    })
   }
   let rule_ids : Array[String] = Array()
   for rule in rules {
@@ -569,7 +607,7 @@ pub fn Engine::preview_transaction(
     tier2_checks_used: tier2_checks,
     entries,
   }
-  @tx.PreparedTx::new(certificate, staged)
+  @tx.PreparedTx::with_diagnostics(certificate, staged, diagnostics)
 }
 
 // ---------------------------------------------------------------------------

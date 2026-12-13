@@ -1,0 +1,35 @@
+import {
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/json",
+  "moonbitlang/core/env",
+  "zhanshishan/liwensg_core/cst",
+  "zhanshishan/liwensg_core/diff_render",
+  "zhanshishan/liwensg_core/engine",
+  "zhanshishan/liwensg_core/matcher",
+  "zhanshishan/liwensg_core/rewriter",
+  "zhanshishan/liwensg_core/rule",
+  "zhanshishan/liwensg_core/tx",
+  "zhanshishan/liwensg_moonbit",
+  "zhanshishan/liwensg_treesitter/lang_ts",
+  "zhanshishan/liwensg_treesitter/lang_python",
+  "zhanshishan/liwensg_treesitter/lang_rust",
+  "zhanshishan/liwensg_treesitter/lang_fallback",
+  "zhanshishan/liwensg_rulesets",
+}
+
+supported_targets = "+js+wasm-gc"
+
+options(
+  link: {
+    "js": {
+      "exports": [
+        "abi_search",
+        "abi_rewrite",
+        "abi_dump_cst",
+        "abi_list_languages",
+        "abi_list_presets",
+      ],
+      "format": "esm",
+    },
+  },
+)
