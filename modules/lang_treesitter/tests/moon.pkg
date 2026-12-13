@@ -7,3 +7,7 @@ import {
   "zhanshishan/liwensg_treesitter/lang_rust",
   "zhanshishan/liwensg_treesitter/lang_fallback",
 } for "test"
+import {
+  "zhanshishan/liwensg_core/matcher",
+  "zhanshishan/liwensg_core/rule",
+} for "test"

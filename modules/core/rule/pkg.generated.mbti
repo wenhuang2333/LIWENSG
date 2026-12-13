@@ -1,0 +1,180 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "zhanshishan/liwensg_core/rule"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+  "zhanshishan/liwensg_core/cst",
+}
+
+// Values
+pub fn analyze_root_kinds(RuleNode, Map[String, RuleNode], (PatternSpec) -> String?) -> RootKindSet
+
+pub fn decode_rule(@json.Json) -> RuleNode raise RuleError
+
+pub fn is_statically_unmatchable(RuleNode, Map[String, RuleNode], (PatternSpec) -> String?) -> Bool
+
+pub fn parse_rule_json(StringView) -> RuleConfig raise RuleError
+
+pub fn relation_footprint(RuleNode, Map[String, RuleNode]) -> RelationFootprint
+
+pub fn reorder_rule(RuleNode) -> RuleNode
+
+pub fn required_descendant_kinds(RuleNode, Map[String, RuleNode], (PatternSpec) -> String?) -> Array[String]
+
+pub fn rule_to_json(RuleNode) -> @json.Json
+
+pub fn subtree_bloom_mask(Array[String], (String) -> Int32?) -> UInt64
+
+pub fn validate_rule(RuleConfig) -> RuleConfig raise RuleError
+
+pub fn validate_transforms(Map[String, TransformOp]) -> Unit raise RuleError
+
+pub fn validate_utils(Map[String, RuleNode], RuleNode) -> Unit raise RuleError
+
+// Errors
+#derive(@debug.Debug)
+pub(all) suberror RuleError {
+  InvalidRuleSchema(String)
+  UnknownUtilRule(String)
+  CyclicUtilDependency(Array[String])
+  UnsupportedInV01(String)
+  InvalidRegex(String)
+}
+pub impl Show for RuleError
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct FixpointPolicy {
+  enabled : Bool?
+  max_iterations : Int32?
+  max_growth_ratio : Double?
+  enforce_syntax_guard : Bool?
+  enable_incremental : Bool?
+}
+pub fn FixpointPolicy::default() -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum MatchStrictness {
+  Cst
+  Smart
+  Ast
+  Relaxed
+  Signature
+}
+pub fn MatchStrictness::from_name(StringView) -> Self?
+pub fn MatchStrictness::name(Self) -> String
+pub impl Show for MatchStrictness
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PatternSpec {
+  code : String
+  context : String?
+  selector : String?
+  strictness : MatchStrictness
+  expando_char : Char?
+}
+pub fn PatternSpec::new(String, context? : String, selector? : String, strictness? : MatchStrictness, expando_char? : Char) -> Self
+pub fn PatternSpec::simple(String) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RelationFootprint {
+  mut uses_inside : Bool
+  mut uses_has : Bool
+  mut uses_sibling : Bool
+  mut sibling_unbounded : Bool
+}
+pub fn RelationFootprint::none() -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RelationSpec {
+  rule : RuleNode
+  stop_by : StopBy
+  field : String?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RootKindSet {
+  Exact(Array[String])
+  Universe
+}
+pub fn RootKindSet::intersection(Self, Self) -> Self
+pub fn RootKindSet::is_empty(Self) -> Bool
+pub fn RootKindSet::is_universe(Self) -> Bool
+pub fn RootKindSet::names(Self) -> Array[String]
+pub fn RootKindSet::union(Self, Self) -> Self
+
+pub(all) struct RuleConfig {
+  id : String
+  language : @cst.LangId
+  severity : Severity
+  message : String
+  note : String?
+  url : String?
+  files : Array[String]
+  ignores : Array[String]
+  utils : Map[String, RuleNode]
+  rule : RuleNode
+  constraints : Map[String, RuleNode]
+  transform : Map[String, TransformOp]
+  fix : String?
+  fixpoint : FixpointPolicy?
+}
+pub fn RuleConfig::from_json(@json.Json) -> Self raise RuleError
+pub fn RuleConfig::new(String, @cst.LangId, RuleNode) -> Self
+pub fn RuleConfig::to_json(Self) -> @json.Json
+pub fn RuleConfig::to_json_string(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RuleNode {
+  Pattern(PatternSpec)
+  Kind(String)
+  Regex(String)
+  Inside(RelationSpec)
+  Has(RelationSpec)
+  Follows(RelationSpec)
+  Precedes(RelationSpec)
+  All(Array[RuleNode])
+  Any(Array[RuleNode])
+  Not(RuleNode)
+  Matches(String)
+}
+pub fn RuleNode::all(Array[Self]) -> Self
+pub fn RuleNode::any(Array[Self]) -> Self
+pub fn RuleNode::follows(Self, stop_by? : StopBy) -> Self
+pub fn RuleNode::has(Self, stop_by? : StopBy) -> Self
+pub fn RuleNode::inside(Self, stop_by? : StopBy) -> Self
+pub fn RuleNode::kind(String) -> Self
+pub fn RuleNode::not(Self) -> Self
+pub fn RuleNode::pattern(String) -> Self
+pub fn RuleNode::precedes(Self, stop_by? : StopBy) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Severity {
+  Error
+  Warning
+  Info
+  Hint
+  Off
+}
+pub fn Severity::from_name(StringView) -> Self?
+pub fn Severity::name(Self) -> String
+pub impl Show for Severity
+
+#derive(Eq, @debug.Debug)
+pub(all) enum StopBy {
+  Neighbor
+  End
+  Until(RuleNode)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum TransformOp {
+  Substring(source~ : String, start_char~ : Int32?, end_char~ : Int32?)
+  Replace(source~ : String, regex~ : String, by~ : String, replace_all~ : Bool)
+}
+
+// Type aliases
+pub type PatternRootResolver = (PatternSpec) -> String?
+
+// Traits

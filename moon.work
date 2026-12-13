@@ -2,4 +2,5 @@ members = [
   "./modules/core",
   "./modules/lang_moonbit",
   "./modules/lang_treesitter",
+  "./modules/rule_yaml",
 ]

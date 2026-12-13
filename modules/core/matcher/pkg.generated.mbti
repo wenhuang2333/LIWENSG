@@ -1,0 +1,188 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "zhanshishan/liwensg_core/matcher"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/string",
+  "zhanshishan/liwensg_core/cst",
+  "zhanshishan/liwensg_core/rule",
+}
+
+// Values
+pub fn[T : @cst.FrontendAdapter] compile_pattern(T, @rule.PatternSpec) -> PatternIr raise @cst.ParseAdapterError
+
+pub fn[F : @cst.FrontendAdapter] compile_rule(F, @rule.RuleConfig) -> CompiledRule raise @rule.RuleError
+
+pub fn decode_sentinel(String) -> Sentinel?
+
+pub fn escape_pattern(@cst.LexSpec, String, Char) -> EscapedPattern
+
+pub fn eval_rule_node(CompiledRule, @cst.CstTree, Int32, CompiledRuleNode, MetaEnv, MatchBudget, (MetaEnv) -> Bool) -> Bool
+
+pub fn is_list_container_kind(String) -> Bool
+
+pub fn match_all_rules(@cst.CstTree, Array[CompiledRule], budget_steps? : Int32) -> Array[RuleMatch]
+
+pub fn match_node(PatternIr, @cst.CstTree, Int32, Int32, MetaEnv, MatchBudget) -> Bool
+
+pub fn match_rules_scoped(@cst.CstTree, Array[CompiledRule], Array[@cst.ByteSpan], budget_steps? : Int32) -> Array[RuleMatch]
+
+pub fn scoped_candidate_ids(@cst.CstTree, Array[CompiledRule], Array[@cst.ByteSpan]) -> Array[Int32]
+
+pub fn search_bruteforce(@cst.CstTree, Array[CompiledRule], budget_steps? : Int32) -> Array[RuleMatch]
+
+pub fn structural_eq(@cst.CstTree, Int32, Int32) -> Bool
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum Capture {
+  Single(Int32)
+  Multi(nodes~ : Array[Int32], span~ : @cst.ByteSpan?, separator~ : String?)
+  RawText(text~ : String)
+  RawMulti(items~ : Array[String])
+}
+pub fn Capture::is_empty_multi(Self) -> Bool
+pub fn Capture::is_multi(Self) -> Bool
+pub fn Capture::nodes(Self) -> Array[Int32]
+pub fn Capture::raw_text(Self) -> String?
+
+pub(all) struct CompiledRelation {
+  rule : CompiledRuleNode
+  stop_by : CompiledStopBy
+  field : String?
+}
+
+pub struct CompiledRule {
+  config : @rule.RuleConfig
+  rule : CompiledRuleNode
+  utils : Map[String, CompiledRuleNode]
+  patterns : Array[PatternIr]
+  root_kinds : @rule.RootKindSet
+  footprint : @rule.RelationFootprint
+  required_kinds : Array[String]
+  constraints : Map[String, CompiledRuleNode]
+  unmatchable : Bool
+}
+pub fn CompiledRule::config(Self) -> @rule.RuleConfig
+pub fn CompiledRule::footprint(Self) -> @rule.RelationFootprint
+pub fn CompiledRule::id(Self) -> String
+pub fn CompiledRule::is_unmatchable(Self) -> Bool
+pub fn CompiledRule::language(Self) -> @cst.LangId
+pub fn CompiledRule::message(Self) -> String
+pub fn CompiledRule::patterns(Self) -> Array[PatternIr]
+pub fn CompiledRule::root_kinds(Self) -> @rule.RootKindSet
+pub fn CompiledRule::severity(Self) -> @rule.Severity
+
+pub(all) enum CompiledRuleNode {
+  CPattern(Int32)
+  CKind(String)
+  CRegex(@string.Regex, String)
+  CInside(CompiledRelation)
+  CHas(CompiledRelation)
+  CFollows(CompiledRelation)
+  CPrecedes(CompiledRelation)
+  CAll(Array[CompiledRuleNode])
+  CAny(Array[CompiledRuleNode])
+  CNot(CompiledRuleNode)
+  CMatches(String)
+}
+
+pub(all) enum CompiledStopBy {
+  CNeighbor
+  CEnd
+  CUntil(CompiledRuleNode)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct EscapedPattern {
+  text : String
+  salt : Int32
+  expando : Char
+}
+
+pub struct MatchBudget {
+  mut steps_left : Int32
+  mut exceeded : Bool
+}
+pub fn MatchBudget::new(steps? : Int32) -> Self
+pub fn MatchBudget::tick(Self) -> Bool
+
+pub struct MetaEnv {
+  // private fields
+}
+pub fn MetaEnv::bind(Self, String, Capture) -> Unit
+pub fn MetaEnv::binding_count(Self) -> Int32
+pub fn MetaEnv::checkpoint(Self) -> Int32
+pub fn MetaEnv::each(Self, (String, Capture) -> Unit) -> Unit
+pub fn MetaEnv::epoch(Self) -> UInt32
+pub fn MetaEnv::is_bound(Self, String) -> Bool
+pub fn MetaEnv::lookup(Self, String) -> Capture?
+pub fn MetaEnv::new() -> Self
+pub fn MetaEnv::rollback(Self, Int32) -> Unit
+pub fn MetaEnv::snapshot(Self) -> Map[String, Capture]
+
+pub struct PatternIr {
+  tree : @cst.CstTree
+  root : Int32
+  strictness : @rule.MatchStrictness
+  meta_single : Map[Int32, String]
+  meta_multi : Map[Int32, String]
+  separators : Map[Int32, String]
+  raw : Map[Int32, RawTemplate]
+  named_vars : Array[String]
+  root_kind : String?
+  expando : Char
+  salt : Int32
+}
+pub fn PatternIr::expando(Self) -> Char
+pub fn PatternIr::has_root_metavar(Self) -> Bool
+pub fn PatternIr::is_meta(Self, Int32) -> Bool
+pub fn PatternIr::is_multi_meta(Self, Int32) -> Bool
+pub fn PatternIr::meta_name(Self, Int32) -> String?
+pub fn PatternIr::names(Self) -> Array[String]
+pub fn PatternIr::root(Self) -> Int32
+pub fn PatternIr::root_kind(Self) -> String?
+pub fn PatternIr::salt(Self) -> Int32
+pub fn PatternIr::separator_of(Self, Int32) -> String?
+pub fn PatternIr::strictness(Self) -> @rule.MatchStrictness
+pub fn PatternIr::tree(Self) -> @cst.CstTree
+
+pub enum RawElem {
+  RLit(String)
+  RSingle(String)
+  RMulti(String)
+}
+
+pub struct RawTemplate {
+  open : String
+  close : String
+  elems : Array[RawElem]
+  list : Bool
+}
+
+pub(all) struct RuleMatch {
+  rule_id : String
+  severity : @rule.Severity
+  message : String
+  node : Int32
+  span : @cst.ByteSpan
+  captures : Map[String, Capture]
+}
+pub fn RuleMatch::capture(Self, String) -> Capture?
+pub fn RuleMatch::text(Self, @cst.CstTree) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Sentinel {
+  Single(String)
+  AnonSingle(String)
+  Multi(String)
+  AnonMulti(String)
+}
+pub fn Sentinel::is_multi(Self) -> Bool
+pub fn Sentinel::var_name(Self) -> String?
+
+// Type aliases
+
+// Traits

@@ -1,0 +1,11 @@
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/string",
+  "zhanshishan/liwensg_core/cst",
+  "zhanshishan/liwensg_core/rule",
+}
+
+import {
+  "moonbitlang/core/env",
+} for "wbtest"

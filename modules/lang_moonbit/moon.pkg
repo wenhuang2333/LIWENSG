@@ -4,3 +4,8 @@ import {
   "moonbitlang/parser/untyped_cst/node",
   "moonbitlang/core/encoding/utf8",
 }
+
+import {
+  "zhanshishan/liwensg_core/matcher",
+  "zhanshishan/liwensg_core/rule",
+} for "test"

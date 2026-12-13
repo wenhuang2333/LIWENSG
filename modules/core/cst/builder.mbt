@@ -1,6 +1,6 @@
 ///|
 /// An open node frame used by `CstBuilder` (implementation detail).
-pub struct OpenFrame {
+priv struct OpenFrame {
   node_idx : Int32
   mut last_child : Int32
   mut named_child_count : Int32
@@ -17,13 +17,13 @@ pub struct OpenFrame {
 /// five formal invariants (Euler interval, sibling links, Bloom mask,
 /// named-child indices and the trivia-free Merkle hash).
 pub struct CstBuilder {
-  source : Bytes
-  lang : LangId
-  kinds : InternTable
-  fields : InternTable
-  nodes : Array[CstNode]
-  frame_stack : Array[OpenFrame]
-  mut error_count : Int32
+  priv source : Bytes
+  priv lang : LangId
+  priv kinds : InternTable
+  priv fields : InternTable
+  priv nodes : Array[CstNode]
+  priv frame_stack : Array[OpenFrame]
+  priv mut error_count : Int32
 }
 
 ///|

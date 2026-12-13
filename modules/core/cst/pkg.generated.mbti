@@ -32,8 +32,6 @@ pub fn utf8_bom_len(BytesView) -> Int32
 
 pub fn validate_cst_invariants(CstTree) -> Unit raise CstInvariantError
 
-pub fn world() -> Int32
-
 // Errors
 #derive(@debug.Debug)
 pub(all) suberror CstInvariantError {
@@ -77,13 +75,7 @@ pub fn ContextWrapper::suffix(Self) -> String
 pub fn ContextWrapper::target_kind(Self) -> String?
 
 pub struct CstBuilder {
-  source : Bytes
-  lang : LangId
-  kinds : InternTable
-  fields : InternTable
-  nodes : Array[CstNode]
-  frame_stack : Array[OpenFrame]
-  mut error_count : Int32
+  // private fields
 }
 pub fn CstBuilder::add_external_errors(Self, Int32) -> Unit
 pub fn CstBuilder::close_node(Self) -> Unit
@@ -281,16 +273,6 @@ pub(all) struct NodeId(Int32)
 pub fn NodeId::is_none(Self) -> Bool
 pub fn NodeId::new(Int32) -> Self
 pub fn NodeId::to_int(Self) -> Int32
-
-pub struct OpenFrame {
-  node_idx : Int32
-  mut last_child : Int32
-  mut named_child_count : Int32
-  mut eff_child_count : Int32
-  mut subtree_mask : UInt64
-  merkle_terms : Array[UInt64]
-  named_children : Array[Int32]
-}
 
 #derive(Eq, @debug.Debug)
 pub(all) enum SelectorStep {

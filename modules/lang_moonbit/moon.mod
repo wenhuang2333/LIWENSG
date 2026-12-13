@@ -2,11 +2,17 @@ name = "zhanshishan/liwensg_moonbit"
 
 version = "0.1.0"
 
+readme = "README.mbt.md"
+
+repository = "https://github.com/zhanshishan/liwensg"
+
 license = "Apache-2.0"
 
 preferred_target = "wasm"
 
 supported_targets = "+native+wasm+js+wasm-gc"
+
+keywords = [ "moonbit", "cst", "frontend", "codemod", "static-analysis" ]
 
 description = "MoonBit untyped_cst frontend adapter for LIWENSG."
 

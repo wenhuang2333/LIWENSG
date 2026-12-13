@@ -1,0 +1,33 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "zhanshishan/liwensg_yaml"
+
+import {
+  "bobzhang/yaml",
+  "moonbitlang/core/json",
+  "zhanshishan/liwensg_core/rule",
+}
+
+// Values
+pub fn parse_rule_yaml(String) -> @rule.RuleConfig raise YamlRuleError
+
+pub fn parse_rules_yaml(String) -> Array[@rule.RuleConfig] raise YamlRuleError
+
+pub fn rule_yaml_to_json(String) -> @json.Json raise YamlRuleError
+
+pub fn rule_yaml_to_json_string(String) -> String raise YamlRuleError
+
+pub fn yaml_to_json(@yaml.Yaml) -> @json.Json raise YamlRuleError
+
+// Errors
+pub(all) suberror YamlRuleError {
+  YamlParseError(String)
+  YamlShapeError(String)
+  RuleSchemaError(String)
+}
+pub impl Show for YamlRuleError
+
+// Types and methods
+
+// Type aliases
+
+// Traits
