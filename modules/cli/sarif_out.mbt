@@ -36,7 +36,7 @@ pub(all) struct SarifRuleMeta {
 pub const SARIF_SCHEMA : String = "https://json.schemastore.org/sarif-2.1.0.json"
 
 ///|
-pub const LIWENSG_INFORMATION_URI : String = "https://github.com/zhanshishan/liwensg"
+pub const LIWENSG_INFORMATION_URI : String = "https://github.com/wenhuang2333/LIWENSG"
 
 ///|
 fn sarif_region_common(hit : ScanMatch, include_snippet : Bool) -> @json.Json {

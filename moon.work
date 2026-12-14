@@ -8,4 +8,5 @@ members = [
   "./modules/cli",
   "./modules/mcp",
   "./modules/wasm_bridge",
+  "./examples/quickstart",
 ]

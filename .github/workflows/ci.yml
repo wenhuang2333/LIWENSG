@@ -1,4 +1,4 @@
-name: LIWENSG Multi-Backend & Publish Gate CI
+name: LIWENSG Multi-Backend, Publish Gate & Playground CI
 
 on:
   push:
@@ -9,16 +9,15 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  MOON_HOME: ${{ github.workspace }}/.moon
-
 jobs:
   ci-gate:
-    name: Multi-backend check, test, coverage & publish gate
+    name: Check, build, test, coverage & package gate
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
+      # The installer writes into the standard `$HOME/.moon`; do not point
+      # MOON_HOME anywhere else or the PATH entry below would be inconsistent.
       - name: Install MoonBit toolchain
         run: |
           curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
@@ -26,6 +25,10 @@ jobs:
 
       - name: Show toolchain version
         run: moon version
+
+      # ---------------------------------------------------------------------
+      # Check
+      # ---------------------------------------------------------------------
 
       - name: Verify vendored Tree-sitter grammars
         run: python3 scripts/vendor_grammars.py --check
@@ -39,32 +42,110 @@ jobs:
             moon -C "modules/$mod" check --deny-warn --target all
           done
 
+      - name: Check Tree-sitter frontend and Wasm bridge targets (deny warnings)
+        run: |
+          for target in native js wasm-gc; do
+            moon -C modules/lang_treesitter check --deny-warn --target "$target"
+          done
+          for target in js wasm-gc; do
+            moon -C modules/wasm_bridge check --deny-warn --target "$target"
+          done
+
+      # ---------------------------------------------------------------------
+      # Build
+      # ---------------------------------------------------------------------
+
+      - name: Build CLI and MCP server (native, release)
+        run: |
+          moon -C modules/cli build --target native --release --deny-warn
+          moon -C modules/mcp build --target native --release --deny-warn
+
+      - name: Build the static Playground bundle
+        run: bash scripts/build_web.sh
+
+      - name: Package the zero-dependency kernel
+        run: moon -C modules/core package
+
+      # ---------------------------------------------------------------------
+      # Test
+      # ---------------------------------------------------------------------
+
       - name: Test core across native / wasm-gc / js / wasm
         run: |
           for target in native wasm-gc js wasm; do
             moon -C modules/core test --target "$target" --deny-warn
           done
 
-      - name: Test frontends, native runtime, CLI, MCP & Wasm bridge
+      - name: Test every workspace module on native
         run: |
-          moon -C modules/lang_moonbit test --target native --deny-warn
-          moon -C modules/lang_treesitter test --target native --deny-warn
+          for mod in rule_yaml lang_moonbit rulesets lang_treesitter runtime_native cli mcp; do
+            moon -C "modules/$mod" test --target native --deny-warn
+          done
+
+      - name: Test Tree-sitter frontend and Wasm bridge on js
+        run: |
           moon -C modules/lang_treesitter test --target js --deny-warn
-          moon -C modules/rulesets test --target native --deny-warn
-          moon -C modules/runtime_native test --target native --deny-warn
-          moon -C modules/cli test --target native --deny-warn
-          moon -C modules/mcp test --target native --deny-warn
-          moon -C modules/wasm_bridge check --target js --deny-warn
-          moon -C modules/wasm_bridge check --target wasm-gc --deny-warn
+          moon -C modules/wasm_bridge test --target js --deny-warn
+
+      - name: Run the runnable quickstart example
+        run: |
+          moon -C examples/quickstart run .
+          moon -C examples/quickstart test --target native --deny-warn
+
+      - name: Smoke-test the built CLI
+        run: |
+          LIWENSG=./_build/native/release/build/zhanshishan/liwensg_cli/cmd/liwensg/liwensg.exe
+          "$LIWENSG" test --rules builtin:moonbit-1.0
+          "$LIWENSG" dump -l moonbit 'fn main { let x = 1 }' > cli-dump.txt
+          grep -q "source_file" cli-dump.txt
+
+      - name: Smoke-test the MCP server (initialize + tools/list)
+        run: |
+          MCP=./_build/native/release/build/zhanshishan/liwensg_mcp/cmd/liwensg-mcp/liwensg-mcp.exe
+          WORKSPACE="$(mktemp -d)"
+          printf '%s\n%s\n' \
+            '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"ci","version":"0.0.0"}}}' \
+            '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}' \
+            | timeout 30 "$MCP" --workspace "$WORKSPACE" > mcp-smoke.jsonl
+          python3 - <<'PY'
+          import json
+
+          replies = [json.loads(line) for line in open("mcp-smoke.jsonl") if line.strip()]
+          init = next((r for r in replies if r.get("id") == 1), None)
+          assert init is not None and "result" in init, replies
+          tools = next((r for r in replies if r.get("id") == 2), None)
+          assert tools is not None, replies
+          names = [tool["name"] for tool in tools["result"]["tools"]]
+          assert len(names) == 5, names
+          print("MCP tools:", ", ".join(names))
+          PY
+
+      - name: Verify the ESM Playground bundle on all six presets
+        run: |
+          node --input-type=module - <<'JS'
+          import * as wasm from "./web/pkg/liwensg_wasm.js";
+
+          const listed = JSON.parse(wasm.abi_list_presets());
+          if (!listed.ok) throw new Error(JSON.stringify(listed.error));
+          const presets = listed.data.presets;
+          if (presets.length !== 6) {
+            throw new Error(`expected 6 presets, got ${presets.length}`);
+          }
+          for (const preset of presets) {
+            const result = JSON.parse(
+              wasm.abi_rewrite(JSON.stringify({ preset_id: preset.id })),
+            );
+            if (!result.ok) {
+              throw new Error(`${preset.id}: ${JSON.stringify(result.error)}`);
+            }
+          }
+          console.log(`OK: ${presets.length} presets`);
+          JS
 
       - name: Verify .mbti interface stability
         run: |
           moon info
           git diff --exit-code -- '*.mbti'
-
-      - name: Publish dry-run
-        run: |
-          moon -C modules/core publish --dry-run
 
       - name: Coverage report
         run: |

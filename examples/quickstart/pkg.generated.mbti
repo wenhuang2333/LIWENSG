@@ -1,0 +1,35 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "zhanshishan/liwensg_quickstart"
+
+import {
+  "zhanshishan/liwensg_core/tx",
+}
+
+// Values
+pub fn certificate_demo() -> CertificateDemo
+
+pub fn nested_rewrite() -> (String, String, Int32)
+
+pub fn tier1_bisection() -> (String, Int32, Int32)
+
+pub fn tier1_rejections() -> Array[@tx.RejectedEditInfo]
+
+// Errors
+
+// Types and methods
+pub(all) struct CertificateDemo {
+  schema_version : String
+  engine_version : String
+  tx_id : String
+  entries : Int32
+  applied : Int32
+  rejected : Int32
+  before_hash : String
+  after_hash : String
+  rollback_ok : Bool
+  diff : String
+}
+
+// Type aliases
+
+// Traits

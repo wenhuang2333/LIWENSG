@@ -12,7 +12,7 @@ import {
 // Values
 pub const CLI_MAX_FILES : Int32 = 20_000
 
-pub const LIWENSG_INFORMATION_URI : String = "https://github.com/zhanshishan/liwensg"
+pub const LIWENSG_INFORMATION_URI : String = "https://github.com/wenhuang2333/LIWENSG"
 
 pub const SARIF_SCHEMA : String = "https://json.schemastore.org/sarif-2.1.0.json"
 

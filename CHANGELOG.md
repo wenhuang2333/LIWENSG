@@ -41,8 +41,8 @@ First public hackathon release of Re-anchored LIWENSG.
 - `moon fmt --check`, `moon info`, `moon check --deny-warn --target all` and
   `moon test --target native --deny-warn` are green.
 - `moon -C modules/core publish --dry-run` succeeds.
-- Benchmarks: 13.8× indexed pruning, 0.28 ms 50-arg backtrack bomb,
-  1.40× incremental fixpoint with bit-exact output. See
-  [`benchmarks-report.md`](benchmarks-report.md).
+- Benchmarks: 14.1× indexed pruning, 0.277 ms 50-arg backtrack bomb,
+  3.58× incremental fixpoint with bit-exact output, and 85.36% pure core line
+  coverage. See [`benchmarks-report.md`](benchmarks-report.md).
 
-[0.1.0]: https://github.com/zhanshishan/liwensg/releases/tag/v0.1.0
+[0.1.0]: https://github.com/wenhuang2333/LIWENSG/releases/tag/v0.1.0

@@ -1,0 +1,14 @@
+import {
+  "moonbitlang/core/encoding/utf8",
+  "zhanshishan/liwensg_core/cst",
+  "zhanshishan/liwensg_core/diff_render",
+  "zhanshishan/liwensg_core/engine",
+  "zhanshishan/liwensg_core/rewriter",
+  "zhanshishan/liwensg_core/tx",
+  "zhanshishan/liwensg_moonbit",
+  "zhanshishan/liwensg_rulesets",
+}
+
+// Modern equivalent of the legacy `"is-main": true` marker: this package is an
+// executable entry point.
+pkgtype(kind: "executable")
