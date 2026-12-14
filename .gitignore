@@ -4,3 +4,7 @@ _build/
 .liwensg/
 *.tmp.*
 .DS_Store
+
+# Coverage artifacts
+*.coverage
+bisect.coverage
