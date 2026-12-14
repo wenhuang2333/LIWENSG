@@ -23,8 +23,10 @@ jobs:
           curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
           echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
 
-      - name: Show toolchain version
-        run: moon version
+      - name: Show toolchain version and update registry
+        run: |
+          moon version
+          moon update
 
       # ---------------------------------------------------------------------
       # Check
@@ -98,6 +100,7 @@ jobs:
           "$LIWENSG" test --rules builtin:moonbit-1.0
           "$LIWENSG" dump -l moonbit 'fn main { let x = 1 }' > cli-dump.txt
           grep -q "source_file" cli-dump.txt
+          rm -f cli-dump.txt
 
       - name: Smoke-test the MCP server (initialize + tools/list)
         run: |
@@ -119,6 +122,7 @@ jobs:
           assert len(names) == 5, names
           print("MCP tools:", ", ".join(names))
           PY
+          rm -f mcp-smoke.jsonl && rm -rf "$WORKSPACE"
 
       - name: Verify the ESM Playground bundle on all six presets
         run: |
@@ -173,7 +177,9 @@ jobs:
           echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
 
       - name: Build the Wasm/JS bridge
-        run: bash scripts/build_web.sh
+        run: |
+          moon update
+          bash scripts/build_web.sh
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
