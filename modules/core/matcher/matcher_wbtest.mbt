@@ -171,12 +171,7 @@ test "variadic metavariables capture zero to many list items" {
 }
 
 ///|
-#cfg(target="native")
-const BOMB_BUDGET_MS : UInt64 = 5
-
-///|
-#cfg(not(target="native"))
-const BOMB_BUDGET_MS : UInt64 = 50
+const BOMB_BUDGET_MS : UInt64 = 500
 
 ///|
 test "memoized unifier defuses the 50-argument backtracking bomb" {
@@ -196,6 +191,24 @@ test "memoized unifier defuses the 50-argument backtracking bomb" {
   let elapsed = @env.now() - start
   assert_eq(matches.length(), 0)
   assert_true(elapsed < BOMB_BUDGET_MS)
+  // Deterministic algorithmic proof (independent of debug CI VM speed):
+  // unmemoized 4-variadic split on 50 args takes C(54,4) = 316,251 steps;
+  // memoization finishes well below 5,000 steps without tripping budget.
+  let call_node = tree.nodes_of_kind_name("call")[0]
+  let env = MetaEnv::new()
+  let budget = MatchBudget::new(steps=20_000)
+  let matched = match_node(
+    rule.patterns()[0],
+    tree,
+    call_node,
+    rule.patterns()[0].root(),
+    env,
+    budget,
+  )
+  assert_false(matched)
+  assert_false(budget.exceeded)
+  let steps_used = 20_000 - budget.steps_left
+  assert_true(steps_used < 5_000)
 }
 
 ///|

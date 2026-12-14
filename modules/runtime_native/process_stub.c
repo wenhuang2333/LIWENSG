@@ -162,7 +162,9 @@ static void liwensg_child_fail(const char *prefix, const char *detail) {
     if (len >= sizeof(message)) {
       len = sizeof(message) - 1;
     }
-    (void)write(STDERR_FILENO, message, len);
+    if (write(STDERR_FILENO, message, len) < 0) {
+      /* best-effort diagnostic in child process */
+    }
   }
 }
 
