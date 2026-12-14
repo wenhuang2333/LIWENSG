@@ -42,8 +42,42 @@ pub fn CstBuilder::new(source : Bytes, lang : LangId) -> CstBuilder {
 }
 
 ///|
+/// Build a fresh builder whose kind/field intern tables are *seeded* from an
+/// existing tree.
+///
+/// Because the seed tables preserve every existing `kind_id` / `field_id`
+/// verbatim, a subtree copied from the old tree needs **no remapping and no
+/// string-map lookups**: its numeric ids stay valid in the new arena. New
+/// names encountered later are appended with fresh ids, exactly as in a
+/// normal builder.
+pub fn CstBuilder::new_with_interns(
+  source : Bytes,
+  lang : LangId,
+  kinds : InternTable,
+  fields : InternTable,
+) -> CstBuilder {
+  {
+    source,
+    lang,
+    kinds: kinds.copy(),
+    fields: fields.copy(),
+    nodes: Array(),
+    frame_stack: Array(),
+    error_count: 0,
+  }
+}
+
+///|
 pub fn CstBuilder::source_len(self : CstBuilder) -> Int32 {
   self.source.length()
+}
+
+///|
+/// Pre-size the arena so a bulk subtree copy never triggers a reallocation.
+pub fn CstBuilder::reserve_nodes(self : CstBuilder, capacity : Int32) -> Unit {
+  if capacity > 0 {
+    self.nodes.reserve_capacity(capacity)
+  }
 }
 
 ///|
@@ -74,6 +108,22 @@ fn clamp_offset(value : Int32, limit : Int32) -> Int32 {
 }
 
 ///|
+/// Intern a kind name and return its numeric id.
+pub fn CstBuilder::intern_kind(self : CstBuilder, name : String) -> Int32 {
+  self.kinds.intern(name)
+}
+
+///|
+/// Intern a field name and return its numeric id (`""` is always id 0).
+pub fn CstBuilder::intern_field(self : CstBuilder, name : String) -> Int32 {
+  if name == "" {
+    0
+  } else {
+    self.fields.intern(name)
+  }
+}
+
+///|
 /// Open one node at the current cursor. The caller must eventually call
 /// `close_node` the same number of times.
 pub fn CstBuilder::open_node(
@@ -84,17 +134,28 @@ pub fn CstBuilder::open_node(
   end : Int32,
   flags : UInt32,
 ) -> Unit {
+  let kind_id = self.intern_kind(kind_name)
+  let field_id = self.intern_field(field_name)
+  self.open_node_raw(kind_id, field_id, start, end, flags)
+}
+
+///|
+/// Hot-path variant of [`CstBuilder::open_node`] taking already-interned ids.
+/// Semantically identical; used by the frontends after caching symbol →
+/// kind/field id mappings, so repeated nodes skip the string hash-map.
+pub fn CstBuilder::open_node_raw(
+  self : CstBuilder,
+  kind_id : Int32,
+  field_id : Int32,
+  start : Int32,
+  end : Int32,
+  flags : UInt32,
+) -> Unit {
   let limit = self.source_len()
   let s = clamp_offset(start, limit)
   let mut e = clamp_offset(end, limit)
   if e < s {
     e = s
-  }
-  let kind_id = self.kinds.intern(kind_name)
-  let field_id = if field_name == "" {
-    0
-  } else {
-    self.fields.intern(field_name)
   }
   let idx = self.nodes.length()
   let parent_idx = if self.frame_stack.is_empty() {
@@ -218,28 +279,145 @@ pub fn CstBuilder::close_node(self : CstBuilder) -> Unit {
 }
 
 ///|
+/// Shift a sibling/child/parent link by `delta`, preserving `NO_NODE`.
+fn shifted_id(id : Int32, delta : Int32) -> Int32 {
+  if id == NO_NODE {
+    NO_NODE
+  } else {
+    id + delta
+  }
+}
+
+///|
+/// Append a *complete, already-closed* subtree copied from `old_tree` in one
+/// tight loop over its Euler-tour slice `[old_root, old_tree.node(old_root)
+/// .subtree_end)`.
+///
+/// **Precondition:** this builder was created with [`CstBuilder::new_with_interns`]
+/// seeded from `old_tree`'s tables, so `kind_id` / `field_id` are preserved.
+///
+/// Every purely structural field (`flags`, `subtree_mask`, `structural_hash`,
+/// `named_index`, `named_sibling_count`, internal links) is copied verbatim —
+/// **zero hashing, zero string allocation, zero map lookups**. Only absolute
+/// byte offsets are shifted by `byte_delta`, and every node id by the single
+/// `id_delta = base_new_idx - old_root`. The copied root is wired into the
+/// currently open parent (or becomes the arena root when none is open) and its
+/// Merkle term / Bloom mask / named-child bookkeeping is folded into that
+/// parent exactly as `close_node` would.
+pub fn CstBuilder::copy_shifted_subtree(
+  self : CstBuilder,
+  old_tree : CstTree,
+  old_root : Int32,
+  field_name : String,
+  byte_delta : Int32,
+) -> Unit {
+  let old_nodes = old_tree.nodes()
+  let root_node = old_nodes[old_root]
+  let old_end = root_node.subtree_end
+  let base = self.nodes.length()
+  let id_delta = base - old_root
+  let field_id = if field_name == "" {
+    0
+  } else {
+    self.fields.intern(field_name)
+  }
+  let has_parent = !self.frame_stack.is_empty()
+  let mut parent_idx : Int32 = NO_NODE
+  let mut prev_sibling : Int32 = NO_NODE
+  let mut named_index : Int32 = NO_NODE
+  let mut is_named_non_trivia = false
+  if has_parent {
+    let parent = self.frame_stack[self.frame_stack.length() - 1]
+    parent_idx = parent.node_idx
+    prev_sibling = parent.last_child
+    if (root_node.flags & FLAG_NAMED) != 0U &&
+      (root_node.flags & FLAG_TRIVIA) == 0U {
+      named_index = parent.named_child_count
+      is_named_non_trivia = true
+    }
+  }
+  // Bulk-copy the contiguous Euler slice with one id shift and one byte shift.
+  // The root is special-cased so the inner loop has no per-node branch.
+  if (root_node.flags & (FLAG_ERROR | FLAG_MISSING)) != 0U {
+    self.error_count = self.error_count + 1
+  }
+  self.nodes.push({
+    kind_id: root_node.kind_id,
+    field_id,
+    start: root_node.start + byte_delta,
+    end: root_node.end + byte_delta,
+    flags: root_node.flags,
+    parent: parent_idx,
+    first_child: shifted_id(root_node.first_child, id_delta),
+    next_sibling: NO_NODE,
+    prev_sibling,
+    subtree_end: old_end + id_delta,
+    named_index,
+    named_sibling_count: root_node.named_sibling_count,
+    subtree_mask: root_node.subtree_mask,
+    structural_hash: root_node.structural_hash,
+  })
+  for k = old_root + 1; k < old_end; k = k + 1 {
+    let old = old_nodes[k]
+    if (old.flags & (FLAG_ERROR | FLAG_MISSING)) != 0U {
+      self.error_count = self.error_count + 1
+    }
+    self.nodes.push({
+      kind_id: old.kind_id,
+      field_id: old.field_id,
+      start: old.start + byte_delta,
+      end: old.end + byte_delta,
+      flags: old.flags,
+      parent: shifted_id(old.parent, id_delta),
+      first_child: shifted_id(old.first_child, id_delta),
+      next_sibling: shifted_id(old.next_sibling, id_delta),
+      prev_sibling: shifted_id(old.prev_sibling, id_delta),
+      subtree_end: old.subtree_end + id_delta,
+      named_index: old.named_index,
+      named_sibling_count: old.named_sibling_count,
+      subtree_mask: old.subtree_mask,
+      structural_hash: old.structural_hash,
+    })
+  }
+  if has_parent {
+    let parent = self.frame_stack[self.frame_stack.length() - 1]
+    if parent.last_child == NO_NODE {
+      let p = self.nodes[parent.node_idx]
+      self.nodes[parent.node_idx] = { ..p, first_child: base, }
+    } else {
+      let prev = self.nodes[parent.last_child]
+      self.nodes[parent.last_child] = { ..prev, next_sibling: base, }
+    }
+    parent.last_child = base
+    parent.subtree_mask = parent.subtree_mask | root_node.subtree_mask
+    if (root_node.flags & FLAG_TRIVIA) == 0U {
+      parent.eff_child_count = parent.eff_child_count + 1
+      let field_u = field_id.to_int().to_uint64()
+      parent.merkle_terms.push(
+        root_node.structural_hash ^ @hash.rotl64(field_u, 13),
+      )
+    }
+    if is_named_non_trivia {
+      parent.named_children.push(base)
+      parent.named_child_count = parent.named_child_count + 1
+    }
+  }
+}
+
+///|
 /// Freeze the arena. Any frames left open are closed first.
 pub fn CstBuilder::finish(self : CstBuilder) -> CstTree {
   while !self.frame_stack.is_empty() {
     self.close_node()
   }
   let nodes = FixedArray::from_array(self.nodes[:])
-  let kind_count = self.kinds.length()
-  let nodes_by_kind = FixedArray::makei(kind_count.to_int(), _i => Array())
-  for i = 0; i < self.nodes.length(); i = i + 1 {
-    let node = self.nodes[i]
-    let k = node.kind_id.to_int()
-    if k >= 0 && k < kind_count.to_int() {
-      nodes_by_kind[k].push(i)
-    }
-  }
   {
     source: self.source,
     lang: self.lang,
     nodes,
     kinds: self.kinds,
     fields: self.fields,
-    nodes_by_kind,
+    nodes_by_kind: None,
     error_count: self.error_count,
     line_index: None,
   }

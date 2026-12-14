@@ -172,6 +172,14 @@ pub fn InternTable::length(self : InternTable) -> Int32 {
 }
 
 ///|
+/// Deep-copy the interning table (arrays and reverse map), preserving every
+/// existing id. Used to seed an incremental builder without mutating the old
+/// tree's tables.
+pub fn InternTable::copy(self : InternTable) -> InternTable {
+  { id_to_name: self.id_to_name.copy(), name_to_id: self.name_to_id.copy(), }
+}
+
+///|
 /// 64-bit Bloom feature bit for a kind id.
 pub fn kind_bloom_bit(kind_id : Int32) -> UInt64 {
   1UL << (kind_id.to_int() & 63)

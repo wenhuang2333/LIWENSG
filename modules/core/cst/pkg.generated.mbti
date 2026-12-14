@@ -79,10 +79,16 @@ pub struct CstBuilder {
 }
 pub fn CstBuilder::add_external_errors(Self, Int32) -> Unit
 pub fn CstBuilder::close_node(Self) -> Unit
+pub fn CstBuilder::copy_shifted_subtree(Self, CstTree, Int32, String, Int32) -> Unit
 pub fn CstBuilder::error_count(Self) -> Int32
 pub fn CstBuilder::finish(Self) -> CstTree
+pub fn CstBuilder::intern_field(Self, String) -> Int32
+pub fn CstBuilder::intern_kind(Self, String) -> Int32
 pub fn CstBuilder::new(Bytes, LangId) -> Self
+pub fn CstBuilder::new_with_interns(Bytes, LangId, InternTable, InternTable) -> Self
 pub fn CstBuilder::open_node(Self, String, String, Int32, Int32, UInt32) -> Unit
+pub fn CstBuilder::open_node_raw(Self, Int32, Int32, Int32, Int32, UInt32) -> Unit
+pub fn CstBuilder::reserve_nodes(Self, Int32) -> Unit
 pub fn CstBuilder::source_len(Self) -> Int32
 
 pub struct CstNode {
@@ -129,7 +135,7 @@ pub struct CstTree {
   nodes : FixedArray[CstNode]
   kinds : InternTable
   fields : InternTable
-  nodes_by_kind : FixedArray[Array[Int32]]
+  mut nodes_by_kind : FixedArray[Array[Int32]]?
   error_count : Int32
   mut line_index : LineIndex?
 }
@@ -138,11 +144,13 @@ pub fn CstTree::error_count(Self) -> Int32
 pub fn CstTree::field_id(Self, String) -> Int32?
 pub fn CstTree::field_name(Self, Int32) -> String
 pub fn CstTree::field_name_of(Self, Int32) -> String
+pub fn CstTree::fields_table(Self) -> InternTable
 pub fn CstTree::is_ancestor(Self, Int32, Int32) -> Bool
 pub fn CstTree::kind_count(Self) -> Int32
 pub fn CstTree::kind_id(Self, String) -> Int32?
 pub fn CstTree::kind_name(Self, Int32) -> String
 pub fn CstTree::kind_name_of(Self, Int32) -> String
+pub fn CstTree::kinds_table(Self) -> InternTable
 pub fn CstTree::lang(Self) -> LangId
 pub fn CstTree::line_index(Self) -> LineIndex
 pub fn CstTree::named_descendants(Self, Int32) -> Array[Int32]
@@ -194,6 +202,7 @@ pub struct InternTable {
   id_to_name : Array[String]
   name_to_id : Map[String, Int32]
 }
+pub fn InternTable::copy(Self) -> Self
 pub fn InternTable::id_of(Self, String) -> Int32?
 pub fn InternTable::intern(Self, String) -> Int32
 pub fn InternTable::length(Self) -> Int32

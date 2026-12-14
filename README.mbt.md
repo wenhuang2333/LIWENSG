@@ -57,11 +57,11 @@ Real `moon bench --release --target native` results on an Apple M5
 | Metric | Measured |
 | --- | --- |
 | Kernel third-party module dependencies | **0** (only `moonbitlang/core`) |
-| Indexed pruning vs brute-force DFS | **14.4×** faster |
-| 50-arg variadic backtrack bomb | **0.28 ms** (< 5 ms target) |
-| Incremental vs full fixpoint (bit-exact) | **1.35×** faster |
+| Indexed pruning vs brute-force DFS | **14.1×** faster |
+| 50-arg variadic backtrack bomb | **0.277 ms** (< 5 ms target) |
+| Incremental vs full fixpoint (bit-exact) | **3.58×** faster |
 | Tier 1 bisect, K=100, b=3 | **14** re-parses (≤ 26) |
-| Core line coverage | **71.7 %** workspace / 78.5 % pure core |
+| Core line coverage | **76.1 %** workspace / **85.4 %** pure core |
 
 ## 15-line executable quickstart
 

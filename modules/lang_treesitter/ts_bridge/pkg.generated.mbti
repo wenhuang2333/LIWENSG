@@ -12,6 +12,8 @@ pub fn bind_raw_ts_language(@cst.LangId, @language.Language, String?) -> @treesi
 
 pub fn lower_ts_tree(Bytes, @cst.LangId, @treesitter.Tree, (String) -> Bool) -> @cst.CstTree
 
+pub fn lower_ts_tree_incremental(Bytes, @cst.LangId, @treesitter.Tree, @cst.CstTree, ArrayView[@cst.EditDelta], Array[@cst.ByteSpan], (String) -> Bool) -> @cst.CstTree
+
 pub fn open_session_with_language(@cst.LangId, @treesitter.Language, Bytes, (String) -> Bool) -> TsIncrementalSession raise @cst.ParseAdapterError
 
 pub fn parse_full(@cst.LangId, @treesitter.Language, Bytes, old_tree? : @treesitter.Tree) -> @treesitter.Tree raise @cst.ParseAdapterError

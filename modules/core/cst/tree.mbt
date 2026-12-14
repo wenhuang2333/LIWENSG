@@ -6,7 +6,7 @@ pub struct CstTree {
   nodes : FixedArray[CstNode]
   kinds : InternTable
   fields : InternTable
-  nodes_by_kind : FixedArray[Array[Int32]]
+  mut nodes_by_kind : FixedArray[Array[Int32]]?
   error_count : Int32
   mut line_index : LineIndex?
 }
@@ -89,6 +89,21 @@ pub fn CstTree::kind_count(self : CstTree) -> Int32 {
 }
 
 ///|
+/// The tree's kind interning table (shared handle; callers must copy before
+/// mutating). Used to seed an incremental `CstBuilder` so copied subtrees keep
+/// their numeric kind ids.
+pub fn CstTree::kinds_table(self : CstTree) -> InternTable {
+  self.kinds
+}
+
+///|
+/// The tree's field interning table (shared handle; callers must copy before
+/// mutating).
+pub fn CstTree::fields_table(self : CstTree) -> InternTable {
+  self.fields
+}
+
+///|
 pub fn CstTree::source_slice(self : CstTree, span : ByteSpan) -> BytesView {
   self.source[span.start.to_int():span.end.to_int()]
 }
@@ -106,16 +121,38 @@ pub fn CstTree::text_of_span(self : CstTree, span : ByteSpan) -> String {
 }
 
 ///|
+/// Lazily build (once) the dense kind → pre-order node-id index.
+fn CstTree::nodes_by_kind_index(self : CstTree) -> FixedArray[Array[Int32]] {
+  match self.nodes_by_kind {
+    Some(index) => index
+    None => {
+      let kind_count = self.kinds.length().to_int()
+      let index = FixedArray::makei(kind_count, _i => Array())
+      let n = self.nodes.length()
+      for i = 0; i < n; i = i + 1 {
+        let k = self.nodes[i].kind_id.to_int()
+        if k >= 0 && k < kind_count {
+          index[k].push(i)
+        }
+      }
+      self.nodes_by_kind = Some(index)
+      index
+    }
+  }
+}
+
+///|
 /// Dense inverted index: all pre-order node ids whose kind is `kind_id`.
 pub fn CstTree::nodes_of_kind(
   self : CstTree,
   kind_id : Int32,
 ) -> ArrayView[Int32] {
+  let index = self.nodes_by_kind_index()
   let idx = kind_id.to_int()
-  if idx < 0 || idx >= self.nodes_by_kind.length() {
+  if idx < 0 || idx >= index.length() {
     return []
   }
-  self.nodes_by_kind[idx][:]
+  index[idx][:]
 }
 
 ///|
@@ -124,7 +161,7 @@ pub fn CstTree::nodes_of_kind_name(
   name : String,
 ) -> Array[Int32] {
   match self.kinds.id_of(name) {
-    Some(id) => self.nodes_by_kind[id.to_int()].copy()
+    Some(id) => self.nodes_by_kind_index()[id.to_int()].copy()
     None => Array()
   }
 }

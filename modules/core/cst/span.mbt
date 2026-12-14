@@ -33,7 +33,10 @@ pub fn ByteSpan::contains(self : ByteSpan, offset : Int32) -> Bool {
 ///|
 /// True when the two spans share at least one byte. Empty spans never overlap.
 pub fn ByteSpan::overlaps(self : ByteSpan, other : ByteSpan) -> Bool {
-  self.start < other.end && other.start < self.end
+  !self.is_empty() &&
+  !other.is_empty() &&
+  self.start < other.end &&
+  other.start < self.end
 }
 
 ///|

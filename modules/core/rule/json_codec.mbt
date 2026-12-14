@@ -644,7 +644,15 @@ fn rule_to_json_object(rule : RuleNode) -> @json.Json {
 ///|
 pub fn rule_to_json(rule : RuleNode) -> @json.Json {
   match rule {
-    Pattern(spec) => pattern_spec_to_json(spec)
+    Pattern(spec) => {
+      // A default pattern uses the bare-string shorthand; an object-form
+      // pattern must stay wrapped in `pattern` so it can be decoded again.
+      let encoded = pattern_spec_to_json(spec)
+      match encoded {
+        String(_) => encoded
+        _ => rule_to_json_object(rule)
+      }
+    }
     _ => rule_to_json_object(rule)
   }
 }

@@ -13,8 +13,9 @@
 // limitations under the License.
 
 // ---------------------------------------------------------------------------
-// Bench 6 — incremental fixpoint (`Tree::edit` + `changed_ranges`) vs full
-// fixpoint on a ~3,000-line TypeScript file with a three-round local cascade.
+// Bench 6 — incremental fixpoint (`Tree::edit` + `changed_ranges` + Euler-slice
+// subtree reuse) vs full fixpoint on a ~5,000-line TypeScript file with a
+// five-round local cascade (the scenario specified by doc/10 §Bench 6).
 //
 // The byte-identical output is asserted before timing.
 // ---------------------------------------------------------------------------
@@ -41,14 +42,15 @@ fn bench_incremental_source(functions : Int32) -> String {
 }
 
 ///|
-test "Bench 6: incremental vs full fixpoint on ~3,000 lines" (it : @bench.T) {
+test "Bench 6: incremental vs full fixpoint on ~5,000 lines" (it : @bench.T) {
   let engine = @engine.Engine::new()
   engine.register_frontend(
     @lang_ts.TypeScriptFrontend::new() catch {
       _ => abort("ts frontend")
     },
   )
-  let source = bench_incremental_source(500)
+  // 834 functions × 6 lines = 5,004 lines; only the first 20 carry the cascade.
+  let source = bench_incremental_source(834)
   let bytes = @utf8.encode(source)
   let rule1 = engine.compile_pattern(
     lang=@cst.LangId::TypeScript,
@@ -71,7 +73,21 @@ test "Bench 6: incremental vs full fixpoint on ~3,000 lines" (it : @bench.T) {
   ) catch {
     _ => abort("r3")
   }
-  let rules = [rule1, rule2, rule3]
+  let rule4 = engine.compile_pattern(
+    lang=@cst.LangId::TypeScript,
+    pattern="total($A, $B)",
+    rewrite="plus($A, $B)",
+  ) catch {
+    _ => abort("r4")
+  }
+  let rule5 = engine.compile_pattern(
+    lang=@cst.LangId::TypeScript,
+    pattern="plus($A, $B)",
+    rewrite="combine($A, $B)",
+  ) catch {
+    _ => abort("r5")
+  }
+  let rules = [rule1, rule2, rule3, rule4, rule5]
   let incremental_config : @rewriter.FixpointConfig = {
     ..@rewriter.FixpointConfig::default(),
     max_iterations: 8,

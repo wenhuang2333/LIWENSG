@@ -88,10 +88,13 @@ pub impl @cst.IncrementalSession for TsIncrementalSession with fn apply_edits_an
     delta = delta + (edit.new_end_byte() - edit.old_end_byte())
   }
   let merged_dirty = @cst.merge_overlapping_spans(changed)
-  let new_cst = lower_ts_tree(
+  let new_cst = lower_ts_tree_incremental(
     next_bytes,
     self.lang,
     new_ts_tree,
+    self.current_cst,
+    disjoint_edits,
+    changed,
     self.is_trivia,
   )
   self.current_bytes = next_bytes
